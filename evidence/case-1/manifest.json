@@ -1,0 +1,49 @@
+{
+  "schema": "openhealth.manifest/1",
+  "case": 1,
+  "caseHandle": "OH-SUBJ-002",
+  "synthetic": true,
+  "createdAt": "2026-12-26T10:25:08.434Z",
+  "packetHash": "0x3fde6ac99d2bc859fa758a01eae1bf66d39e53b72fa0bfb16c9c1bd8b01852c2",
+  "merkleRoot": "0x3d8cd3c4c0ff19aeebda7b089c1b47481dd22939bc5c8b0849d3b95e2863c68a",
+  "reportHash": "0xef747db352cfc6d948c81812abbb3e0b4ddb7f1ef439d0cc1d7843a85b2e1eee",
+  "model": "claude-haiku-5-5",
+  "counts": {
+    "labs": 205,
+    "labDates": 5,
+    "leaves": 212,
+    "packetBytes": 17807
+  },
+  "files": [
+    {
+      "name": "wire.jsonl",
+      "bytes": 19201,
+      "sha256": "0x7ba323fe0977b19ee057545757477ff339976c7afdb7b1aa7bce6f3cb6032be8"
+    },
+    {
+      "name": "scan.txt",
+      "bytes": 2308,
+      "sha256": "0x5c862745c66d320bb32e56900e1c2518188a4b9d43290772589fe5833ec24c00"
+    },
+    {
+      "name": "chat.jsonl",
+      "bytes": 3618,
+      "sha256": "0x9e7ec43064206fd4865273d57dff7dff1b9108f0b8000a7ad0fdc9799de7e80e"
+    },
+    {
+      "name": "report.json",
+      "bytes": 1030,
+      "sha256": "0xef747db352cfc6d948c81812abbb3e0b4ddb7f1ef439d0cc1d7843a85b2e1eee"
+    },
+    {
+      "name": "receipt.json",
+      "bytes": 384,
+      "sha256": "0x0b28bcb34842e83ef811b6d8977cf3d62cacab7a4c169c82218a03eb8d6faebb"
+    },
+    {
+      "name": "revocation-test.jsonl",
+      "bytes": 755,
+      "sha256": "0x39eb094321215a147761acba0592c7758f5eb8061e37a2ab00cf4fbb51a327d8"
+    }
+  ]
+}

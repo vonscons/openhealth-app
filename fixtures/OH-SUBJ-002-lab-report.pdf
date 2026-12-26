@@ -1,0 +1,242 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [6 0 R 8 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Title (SYNTHETIC TEST DOCUMENT. Invented data) /Producer (OpenHealth fixture generator) >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 5205 >>
+stream
+0.72 0.11 0.11 rg 0 806 595 36 re f
+BT 1 1 1 rg /F2 13 Tf 56 819 Td (SYNTHETIC TEST DOCUMENT) Tj ET
+BT 0.06 0.12 0.14 rg /F2 17 Tf 56 768 Td (OpenHealth Sample Lab Report, layout 1) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 736 Td (Laboratory) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 736 Td (Bangkok Lab Diagnostics \(fictional\)) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 719 Td (Patient) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 719 Td (Testa Q. Fictiva) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 702 Td (Date of birth) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 702 Td (9 Mar 1984) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 685 Td (Record number) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 685 Td (MRN-TEST-000214) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 668 Td (Test subject) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 668 Td (OH-SUBJ-002) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 651 Td (Ordered by) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 651 Td (Dr. Samplia Placeholder) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 634 Td (Collected) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 634 Td (14 Aug 2026, 08:15 +07:00) Tj ET
+BT 0.06 0.12 0.14 rg /F2 10 Tf 56 592 Td (Test) Tj ET
+BT 0.06 0.12 0.14 rg /F2 10 Tf 300 592 Td (Result) Tj ET
+BT 0.06 0.12 0.14 rg /F2 10 Tf 400 592 Td (Unit) Tj ET
+0.3 G 0.5 w 56 584 m 539 584 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 568 Td (Fasting Glucose) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 568 Td (104) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 568 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 560 m 539 560 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 546 Td (Fasting Insulin) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 546 Td (12.97) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 546 Td (uIU/mL) Tj ET
+0.85 G 0.5 w 56 538 m 539 538 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 524 Td (HbA1c) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 524 Td (5.8) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 524 Td (%) Tj ET
+0.85 G 0.5 w 56 516 m 539 516 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 502 Td (HOMA-IR) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 502 Td (3.33) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 502 Td (index) Tj ET
+0.85 G 0.5 w 56 494 m 539 494 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 480 Td (Total Cholesterol) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 480 Td (168) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 480 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 472 m 539 472 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 458 Td (LDL-C) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 458 Td (92) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 458 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 450 m 539 450 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 436 Td (HDL-C) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 436 Td (46) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 436 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 428 m 539 428 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 414 Td (Triglycerides) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 414 Td (151) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 414 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 406 m 539 406 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 392 Td (ApoB) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 392 Td (69.5) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 392 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 384 m 539 384 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 370 Td (Creatinine) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 370 Td (0.94) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 370 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 362 m 539 362 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 348 Td (ALT) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 348 Td (34) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 348 Td (U/L) Tj ET
+0.85 G 0.5 w 56 340 m 539 340 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 326 Td (AST) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 326 Td (27) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 326 Td (U/L) Tj ET
+0.85 G 0.5 w 56 318 m 539 318 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 304 Td (TSH) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 304 Td (2.1) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 304 Td (mIU/L) Tj ET
+0.85 G 0.5 w 56 296 m 539 296 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 282 Td (Ferritin) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 282 Td (128) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 282 Td (ng/mL) Tj ET
+0.85 G 0.5 w 56 274 m 539 274 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 260 Td (Vitamin D) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 260 Td (29) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 260 Td (ng/mL) Tj ET
+0.85 G 0.5 w 56 252 m 539 252 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 238 Td (Vitamin B12) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 238 Td (455) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 238 Td (pg/mL) Tj ET
+0.85 G 0.5 w 56 230 m 539 230 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 216 Td (Hemoglobin) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 216 Td (14.8) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 216 Td (g/dL) Tj ET
+0.85 G 0.5 w 56 208 m 539 208 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 194 Td (Platelets) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 194 Td (243) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 194 Td (10^9/L) Tj ET
+0.85 G 0.5 w 56 186 m 539 186 l S
+BT 0.35 0.42 0.45 rg /F1 9 Tf 56 48 Td (Invented data. No real person, laboratory or result.) Tj ET
+BT 0.35 0.42 0.45 rg /F1 9 Tf 500 26 Td (Page 1) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 5377 >>
+stream
+0.72 0.11 0.11 rg 0 806 595 36 re f
+BT 1 1 1 rg /F2 13 Tf 56 819 Td (SYNTHETIC TEST DOCUMENT) Tj ET
+BT 0.06 0.12 0.14 rg /F2 17 Tf 56 768 Td (OpenHealth Sample Lab Report, layout 1) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 736 Td (Laboratory) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 736 Td (Bangkok Lab Diagnostics \(fictional\)) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 719 Td (Patient) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 719 Td (Testa Q. Fictiva) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 702 Td (Date of birth) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 702 Td (9 Mar 1984) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 685 Td (Record number) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 685 Td (MRN-TEST-000214) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 668 Td (Test subject) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 668 Td (OH-SUBJ-002) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 651 Td (Ordered by) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 651 Td (Dr. Samplia Placeholder) Tj ET
+BT 0.35 0.42 0.45 rg /F1 10 Tf 56 634 Td (Collected) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10 Tf 170 634 Td (18 Nov 2026, 08:15 +07:00) Tj ET
+BT 0.06 0.12 0.14 rg /F2 10 Tf 56 592 Td (Test) Tj ET
+BT 0.06 0.12 0.14 rg /F2 10 Tf 300 592 Td (Result) Tj ET
+BT 0.06 0.12 0.14 rg /F2 10 Tf 400 592 Td (Unit) Tj ET
+0.3 G 0.5 w 56 584 m 539 584 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 568 Td (Fasting Glucose) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 568 Td (92) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 568 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 560 m 539 560 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 546 Td (Fasting Insulin) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 546 Td (8.14) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 546 Td (uIU/mL) Tj ET
+0.85 G 0.5 w 56 538 m 539 538 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 524 Td (HbA1c) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 524 Td (5.4) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 524 Td (%) Tj ET
+0.85 G 0.5 w 56 516 m 539 516 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 502 Td (HOMA-IR) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 502 Td (1.85) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 502 Td (index) Tj ET
+0.85 G 0.5 w 56 494 m 539 494 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 480 Td (Total Cholesterol) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 480 Td (161) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 480 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 472 m 539 472 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 458 Td (LDL-C) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 458 Td (88) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 458 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 450 m 539 450 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 436 Td (HDL-C) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 436 Td (51) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 436 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 428 m 539 428 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 414 Td (Triglycerides) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 414 Td (109) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 414 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 406 m 539 406 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 392 Td (ApoB) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 392 Td (69.5) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 392 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 384 m 539 384 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 370 Td (Creatinine) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 370 Td (0.92) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 370 Td (mg/dL) Tj ET
+0.85 G 0.5 w 56 362 m 539 362 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 348 Td (ALT) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 348 Td (25) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 348 Td (U/L) Tj ET
+0.85 G 0.5 w 56 340 m 539 340 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 326 Td (AST) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 326 Td (22) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 326 Td (U/L) Tj ET
+0.85 G 0.5 w 56 318 m 539 318 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 304 Td (TSH) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 304 Td (1.9) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 304 Td (mIU/L) Tj ET
+0.85 G 0.5 w 56 296 m 539 296 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 282 Td (Ferritin) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 282 Td (117) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 282 Td (ng/mL) Tj ET
+0.85 G 0.5 w 56 274 m 539 274 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 260 Td (Vitamin D) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 260 Td (41) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 260 Td (ng/mL) Tj ET
+0.85 G 0.5 w 56 252 m 539 252 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 238 Td (Vitamin B12) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 238 Td (498) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 238 Td (pg/mL) Tj ET
+0.85 G 0.5 w 56 230 m 539 230 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 216 Td (Hemoglobin) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 216 Td (14.9) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 216 Td (g/dL) Tj ET
+0.85 G 0.5 w 56 208 m 539 208 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 194 Td (Platelets) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 194 Td (238) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 400 194 Td (10^9/L) Tj ET
+0.85 G 0.5 w 56 186 m 539 186 l S
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 56 172 Td (Homocysteine) Tj ET
+BT 0.06 0.12 0.14 rg /F1 10.5 Tf 300 172 Td (repeat sample requested) Tj ET
+0.85 G 0.5 w 56 164 m 539 164 l S
+BT 0.35 0.42 0.45 rg /F1 9 Tf 56 48 Td (Invented data. No real person, laboratory or result.) Tj ET
+BT 0.35 0.42 0.45 rg /F1 9 Tf 500 26 Td (Page 2) Tj ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000430 00000 n 
+0000000566 00000 n 
+0000005823 00000 n 
+0000005959 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R /Info 5 0 R  >>
+startxref
+11388
+%%EOF

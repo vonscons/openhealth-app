@@ -1,0 +1,53 @@
+# Secrets and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+keystore/
+*.keystore
+mnemonic*
+secrets/
+
+# Real or personal health data never belongs in this repo
+/data/
+/private/
+*.sqlite
+*.db
+*.dcm
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+out/
+lib/
+.next/
+coverage/
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.venv/
+
+# Smart contract tooling
+cache/
+artifacts/
+typechain-types/
+broadcast/
+
+# Local tooling
+.vercel/
+.claude/
+CLAUDE.local.md
+.vscode/
+.idea/
+.DS_Store
+*.log
+
+# Upload wallet and test output
+.upload-wallet.json
+web/dist/
+
+# Session canaries and unredacted packets
+.session/

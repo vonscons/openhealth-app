@@ -1,0 +1,48 @@
+OpenHealth automated identity scan. Synthetic data, no real person.
+Time: 2026-12-26T10:24:59.150Z
+Method: exact text match, case ignored, against every identity value in the patient's own vault,
+        plus general patterns for email addresses, phone numbers and full dates.
+
+1. The packet sent to the agent
+   SHA-256 0x3fde6ac99d2bc859fa758a01eae1bf66d39e53b72fa0bfb16c9c1bd8b01852c2
+   17807 bytes, 104 searches
+
+Field                    Searched  Matches  Bytes
+fullName                        3        0      0
+dateOfBirth                    11        0      0
+streetAddress                   1        0      0
+city                            1        0      0
+postalCode                      2        0      0
+phone                           2        0      0
+fax                             2        0      0
+email                           1        0      0
+socialSecurityNumber            2        0      0
+medicalRecordNumber             1        0      0
+healthPlanNumber                1        0      0
+accountNumber                   1        0      0
+licenseNumber                   1        0      0
+vehiclePlate                    1        0      0
+deviceSerial                    1        0      0
+website                         1        0      0
+ipAddress                       2        0      0
+clinicName                      4        0      0
+clinicianName                   3        0      0
+record date                    55        0      0
+record author                   3        0      0
+record organization             1        0      0
+masked drug                     1        0      0
+email pattern                   1        0      0
+full date pattern               1        0      0
+phone pattern                   1        0      0
+
+   Result: PASS, 0 B of identity found
+
+2. The text the agent sent to the model (full text in chat.jsonl)
+   2126 bytes, 104 searches
+   Result: PASS, 0 B of identity found
+
+3. Control: the same scan on a copy of the packet with the synthetic name added. It was never sent.
+   Result: FAIL as expected, so the scan can catch a leak, 28 B of identity found
+
+Limits: the scan finds values the vault knows, written as they are. It does not find misspelled,
+encoded or unknown identity. The packet carries only clinical fields picked by name.

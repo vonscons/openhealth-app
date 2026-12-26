@@ -1,0 +1,9 @@
+{
+  "schema": "openhealth.signature/1",
+  "file": "manifest.json",
+  "sha256": "0x851ba5a6f78cc0a5a0b652106e0bd764df83c1779cab63ff1591375000224522",
+  "message": "OpenHealth evidence manifest\nSHA-256: 0x851ba5a6f78cc0a5a0b652106e0bd764df83c1779cab63ff1591375000224522\nI am the agent, and these are the logs of my run.",
+  "address": "0xC26CB07f6AeEaFd559d5038C37EC2Ce5Ba57f160",
+  "signature": "0xc144a8152935dc386a78ee0e2ec41c28c69190ec23d52efccd5ded14517999f922cbd837adbfc8ec6f54474e0568aab992f94b1a5c19ef88c8ad37133ecf34951b",
+  "signedAt": "2026-12-26T10:32:47.428Z"
+}

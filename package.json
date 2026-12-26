@@ -1,0 +1,34 @@
+{
+  "name": "openhealth-promise",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@foundry-rs/anvil": "1.7.1",
+    "@foundry-rs/cast": "1.7.1",
+    "@foundry-rs/forge": "1.7.1",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "forge-std": "https://github.com/foundry-rs/forge-std/archive/refs/tags/v1.9.7.tar.gz",
+    "playwright": "1.66.1",
+    "viem": "2.58.15"
+  },
+  "scripts": {
+    "build": "forge build",
+    "test": "sh scripts/test.sh",
+    "app": "esbuild web/vault/app.js web/vault/demo/demo.js --bundle --loader:.html=text --format=esm --outdir=web/vault/dist --servedir=web/vault --serve=127.0.0.1:5174",
+    "agent": "node agent/server.mjs",
+    "build:web": "node scripts/build-web.mjs",
+    "case": "node scripts/run-case.mjs",
+    "verify": "node scripts/verify-case.mjs",
+    "test:core": "node --test test/core/*.test.mjs",
+    "test:app": "node --test test/app/*.test.mjs",
+    "test:hosted": "node test/app/hosted-e2e.mjs",
+    "test:demo": "node test/player/player.mjs && node test/demo/demo.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@noble/post-quantum": "0.8.1",
+    "pdfjs-dist": "6.5.438"
+  }
+}

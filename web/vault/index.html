@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src http://127.0.0.1:8787; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0F1E24">
+<title>OpenHealth</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="dist/app.js"></script>
+</head>
+<body>
+<a class="skip" id="skip" href="#main">Skip to Content</a>
+<header>
+  <p class="label" id="label">Synthetic data. Not a diagnosis or medical advice.</p>
+  <div class="top"><div class="wrap">
+    <p class="brand"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 5 5.6v5.6c0 4.4 2.9 7.8 7 9.8 4.1-2 7-5.4 7-9.8V5.6z"/><path d="M12 8.4v7.2M8.4 12h7.2"/></svg>OpenHealth</p>
+    <div class="session" id="session" role="region" aria-label="Session"></div>
+  </div></div>
+</header>
+<main id="main" class="wrap" tabindex="-1"><noscript><p>This page needs JavaScript to lock your record on this device.</p></noscript></main>
+<p id="live" class="hidden" role="status"></p>
+</body>
+</html>

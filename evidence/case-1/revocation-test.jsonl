@@ -1,0 +1,4 @@
+{"at":"2026-12-26T10:25:06.926Z","bytes":17807,"event":"analyze sent","sessionId":"2101a4e5-0eef-427a-bf2e-1f8afaf10af2","sha256":"0x01bca0c519467246f1df00e14e30c7ef744cd8a8fa42ef695183ca0407e11114"}
+{"at":"2026-12-26T10:25:08.432Z","body":{"revokedAt":"2026-12-26T10:25:08.430Z","sessionId":"2101a4e5-0eef-427a-bf2e-1f8afaf10af2"},"event":"revoke answered","sessionId":"2101a4e5-0eef-427a-bf2e-1f8afaf10af2","status":200}
+{"at":"2026-12-26T10:25:08.432Z","body":{"error":"Consent revoked"},"event":"running analyze answered","sessionId":"2101a4e5-0eef-427a-bf2e-1f8afaf10af2","status":403}
+{"at":"2026-12-26T10:25:08.433Z","body":{"error":"Consent revoked"},"event":"new analyze answered","sessionId":"2101a4e5-0eef-427a-bf2e-1f8afaf10af2","status":403}
