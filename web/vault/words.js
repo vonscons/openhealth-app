@@ -14,6 +14,9 @@ export const WORDS = {
   saveReport: "Save Report", stop: "Stop", done: "Done", again: "Try Again", recorded: "Open Recorded Run", closeRecorded: "Close Recorded Run",
   confirm: "Confirm on This Device...",
 
+  readingFile: "Reading...",
+  read: (values, lines) => `${values} ${values === 1 ? "value" : "values"} read.${lines ? ` ${lines} ${lines === 1 ? "line" : "lines"} not read.` : ""}`,
+  unread: ({ page, text }) => `Page ${page}: ${text.replace(/\s+/g, " ")}`,
   original: "The file you opened is still where it was, unlocked.",
   keep: "Anyone who gets this copy can keep it.",
   account: "Your AI account can show who you are.",

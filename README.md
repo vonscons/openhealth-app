@@ -22,7 +22,7 @@ npm run agent    # first terminal: the Report Agent, on this computer
 npm run app      # second terminal: open http://localhost:5174
 ```
 
-Lock the sample summary, unlock it, choose the parts, check the copy, send it, read the report, stop the agent's access. Fixed rules write the report. Only if the `claude` command is installed on your computer does an online AI model write it, and then values from the copy go to that model.
+Lock the sample summary, or open our sample lab report as a PDF first: More, Get Sample PDF, then Open File. Unlock it, choose the parts, check the copy, send it, read the report, stop the agent's access. Fixed rules write the report. Only if the `claude` command is installed on your computer does an online AI model write it, and then values from the copy go to that model.
 
 **The checks:**
 
@@ -37,6 +37,7 @@ npx playwright install chromium && npm run test:hosted    # the hosted build in 
 
 | Real | Simulated |
 |---|---|
+| The sample lab report, a PDF, is read in the browser. The PDF is not stored or sent | |
 | The record is encrypted in the browser, and the password can be locked with a passkey | The patient and every health value |
 | Each copy that goes to an agent needs an approval by the device's passkey | Money in the contract tests: test xDAI |
 | Names, IDs and dates are left out, and the exact bytes are searched for them before sending | Kleros rulings in the contract tests: the tests play the court |
@@ -47,6 +48,7 @@ npx playwright install chromium && npm run test:hosted    # the hosted build in 
 
 ## What it can't do
 
+- It reads one PDF layout: our own invented sample report. Any other lab report is refused.
 - Stop doesn't take back what an agent already received.
 - Lab values alone can sometimes point to a person. The copy leaves out names and dates, but we don't call it anonymous.
 - The search finds personal details written as they are in the record. It misses nicknames, misspellings and unusual combinations of results.

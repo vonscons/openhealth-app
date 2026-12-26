@@ -5,7 +5,9 @@ import { createPlayer } from "../../player/player.js";
 import appPage from "../index.html";
 import * as motion from "../motion.js";
 import { useRun } from "../saved-run.js";
+import { startEmpty } from "../step-record.js";
 import { openCover } from "./cards.js";
+import { recordOf, removePaper } from "./paper.js";
 import { putStandInsInPlace } from "./stand-ins.js";
 import recorded from "./recorded-run.json";
 import { patientSteps } from "./steps.js";
@@ -34,11 +36,13 @@ catch (error) {
 if (standIns) {
   useAppFrame();
   motion.setPace?.(PACE);
-  useRun(recorded);
+  useRun(recorded, recordOf);
+  startEmpty();
   await import("../app.js");
   const turn = again ? null : openCover(); // before the player, so it hears a click first. Play Again goes straight into the first scene
   createPlayer({
     steps: patientSteps({ stage, sent: standIns.sent, begin: () => turn?.() }), autoplay: again, takenWords: SAY.taken,
+    onChange(state) { if (["taken", "failed"].includes(state)) removePaper(); },
     // A fresh page is the only state that is surely clean.
     restart() { history.replaceState(null, "", location.pathname + location.search + PLAY); location.reload(); },
   });

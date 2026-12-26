@@ -3,6 +3,7 @@
 //   node test/demo/demo.mjs stage      only the scenes whose name holds that word
 import { readFile } from "node:fs/promises";
 import axe from "axe-core";
+import { readPdf } from "../../core/pdf/read.js";
 import sample from "../../fixtures/OH-SUBJ-002.json" with { type: "json" };
 import recorded from "../../web/vault/demo/recorded-run.json" with { type: "json" };
 import { BRAND, COVER, LAST, PROOF, SAY } from "../../web/vault/demo/words.js";
@@ -10,6 +11,8 @@ import { formatDate } from "../../web/vault/airlock-view.js";
 import { WORDS } from "../../web/vault/words.js";
 import { agentStub, launch, route, serve } from "./setup.mjs";
 
+const PDF = await readFile(new URL("../../fixtures/OH-SUBJ-002-lab-report.pdf", import.meta.url)), report = await readPdf(new Uint8Array(PDF)), ALL = report.rows.length;
+const READ = WORDS.read(ALL, report.unread.length);
 const only = process.argv[2], app = await serve();
 let failed = 0;
 const check = (name, ok, detail = "") => { if (!ok) failed++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `: ${detail}`}`); };
@@ -45,7 +48,7 @@ async function scene(name, browserName, run, { up = true, delay = 7000, stage = 
     const problems = [], asked = [];
     page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text()); });
     page.on("pageerror", (e) => problems.push(e.message));
-    page.on("request", (r) => asked.push(r.url()));
+    page.on("request", (r) => asked.push({ url: r.url(), body: r.postDataBuffer()?.toString("latin1") ?? "" }));
     // Real storage first, filled from a plain file of the same origin, so no app code has run yet.
     await page.goto(`${home}icon.svg`);
     await page.evaluate(([stored, session]) => { for (const [k, v] of Object.entries(stored)) localStorage.setItem(k, v); for (const [k, v] of Object.entries(session)) sessionStorage.setItem(k, v); }, [STORED, SESSION]);
@@ -94,21 +97,33 @@ async function scene(name, browserName, run, { up = true, delay = 7000, stage = 
 }
 
 /** The whole play, and what it must have done. */
-async function whole({ page, state, problems, check, play, says, caption, ends, untouched, axe, copyIsClean }) {
+async function whole({ page, state, problems, asked, check, play, says, caption, ends, untouched, axe, copyIsClean }) {
   await page.locator("h1").first().waitFor(); // the app draws its first screen after its first check of the record
-  await page.waitForSelector("main .document");
-  const cover = await page.evaluate(() => { const box = (css) => document.querySelector(css).getBoundingClientRect(), [card, who, pill] = [".cover", "main .document .patient", ".player-main"].map(box), lines = (n) => Math.round(n.offsetHeight / parseFloat(getComputedStyle(n).lineHeight));
+  await page.waitForSelector("main [data-action=open-file]");
+  check("it starts before there is any record", await page.locator("main .document").count() === 0 && await page.locator("main [data-state=empty]").count() === 1);
+  const cover = await page.evaluate(() => { const box = (css) => document.querySelector(css).getBoundingClientRect(), [card, who, pill] = [".cover", "main h1", ".player-main"].map(box), lines = (n) => Math.round(n.offsetHeight / parseFloat(getComputedStyle(n).lineHeight));
     return { text: document.querySelector(".cover").innerText, nameShows: who.bottom <= card.top, playUnder: pill.top >= card.bottom && pill.top - card.bottom < 60 && Math.abs(pill.left + pill.width / 2 - card.left - card.width / 2) < 2, lines: lines(document.querySelector(".cover h2")), controls: document.querySelectorAll(".cover :is(a, button, input):not(.player-bar *)").length }; });
   check("the cover says what this is, in its three lines", [BRAND, COVER.why, COVER.promise, COVER.foot].every((t) => cover.text.replace(/\s+/g, " ").includes(t)), cover);
-  check("the name stays readable above the cover, and Play is the one thing to press, right under it", cover.nameShows && cover.playUnder && cover.controls === 0 && cover.lines <= 3, cover);
+  check("the title stays readable above the cover, and Play is the one thing to press, right under it", cover.nameShows && cover.playUnder && cover.controls === 0 && cover.lines <= 3, cover);
   await axe("before the start");
   await page.mouse.click(5, 300); // beside Play
   const loads = await page.evaluate(() => (window.sameLoad = true));
   const start = Date.now();
   await page.evaluate((all) => { window.heard = []; const node = document.querySelector(".player-words"); let was = "", since = 0; // how long each caption stands, and whether it is whole
     const tick = () => { const now = node.textContent; if (now !== was) { if (was) window.heard.push([was, performance.now() - since]); was = now; since = performance.now(); } requestAnimationFrame(tick); }; tick(); }, 0);
+  await page.evaluate(() => addEventListener("change", (e) => { if (e.target.id === "file") window.given = e.target.files[0]; }, true));
   await play();
+  await says(SAY.paper);
+  await page.waitForTimeout(1500); // it has come in
+  const paper = await page.evaluate(() => { const n = document.querySelector(".paper"), r = n.getBoundingClientRect(), over = (css) => { const o = document.querySelector(css).getBoundingClientRect(); return r.top < o.bottom && r.bottom > o.top && r.left < o.right && r.right > o.left; };
+    return { text: n.textContent, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0, covers: ["main h1", ".dock button", ".player-bar"].filter(over), given: Boolean(window.given) }; });
+  check("the PDF lies there first, with every line the file holds, and hides neither title nor button", [sample.identity.fullName, ...report.rows.flatMap((r) => [r.name, r.printed]), "repeat sample requested"].every((t) => paper.text.includes(t)) && paper.inside && !paper.covers.length && !paper.given, paper);
+  await page.waitForSelector(".read-line");
+  const given = await page.evaluate(async () => [...new Uint8Array(await window.given.arrayBuffer())]);
+  check("the app's own file field got the real PDF, byte for byte", Buffer.from(given).equals(PDF), given.length);
+  check("the app says how much was read", await page.locator(".read-line").innerText() === READ, await page.locator(".read-line").innerText());
   await says(SAY.stake);
+  check("the paper is gone, and the values read from it stand on the page", await page.locator(".paper").count() === 0 && (await page.locator("main .document").innerText()).includes(report.rows[0].printed));
   const leaves = page.evaluate(() => new Promise((done) => { // each time a switch goes off: did its values leave in view?
     const seen = [], copy = () => document.querySelector(".document.agents"), head = (name) => [...copy().querySelectorAll("h3")].find((n) => n.textContent === name);
     addEventListener("change", (e) => { if (!e.target.matches("[role=switch]")) return; const name = e.target.labels[0].textContent.trim(), a = head(name)?.getBoundingClientRect(), s = e.target.getBoundingClientRect(), floor = document.querySelector(".player-bar").getBoundingClientRect().top, dock = document.querySelector(".dock").getBoundingClientRect(), end = dock.left < (a?.left ?? 0) + 5 && dock.width > innerWidth / 2 ? dock.top : floor;
@@ -138,9 +153,9 @@ async function whole({ page, state, problems, check, play, says, caption, ends, 
   check("the last picture says what happened, over the locked summary", last.title === `${LAST.did.live} ${LAST.never}` && last.foot === LAST.foot && last.fits && last.locked.includes("Locked"), last);
   const mark = await page.evaluate(() => { const n = document.getElementById("session"), p = [...n.querySelectorAll("*")].filter((e) => e.checkVisibility() && e.offsetWidth > 1); return { text: n.innerText, whole: p.every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX === "visible") && n.getBoundingClientRect().right <= innerWidth }; });
   check("the mark in the header is whole and names the time", /sent \d\d:\d\d/.test(mark.text) && mark.whole, mark);
-  const went = JSON.parse(packet).leaves.filter((l) => l.kind !== "session"), all = sample.records.length, kinds = (kind) => went.filter((l) => l.kind === kind).length;
-  check("the switches took both parts out of the copy", kinds("vital") === 0 && !/weight|sodium|tsh|ferritin|vitamin/i.test(packet) && kinds("medication") > 0 && kinds("allergy") > 0 && times > 5);
-  check("the last picture names what went and what stayed", last.got.length === 4 && !last.got.some((t) => last.kept.includes(t)) && last.kept.join() === ["Weight", "Other Labs", ...LAST.who].join(), last);
+  const went = JSON.parse(packet).leaves.filter((l) => l.kind !== "session"), all = ALL, kinds = (kind) => went.filter((l) => l.kind === kind).length;
+  check("the switches took both parts out of the copy", kinds("vital") === 0 && !/weight|sodium|tsh|ferritin|vitamin/i.test(packet) && went.length === 18 && times > 1);
+  check("the last picture names what went and what stayed", last.got.join() === "Glucose and Insulin,Cholesterol and Lipids" && !last.got.some((t) => last.kept.includes(t)) && last.kept.join() === ["Weight", "Other Labs", ...LAST.who].join(), last);
   check("its numbers are counted in what was sent", last.counts === LAST.entries(went.length, all) && last.checked === LAST.checked(0), last);
   await axe("at the end");
   await page.getByRole("button", { name: LAST.search }).click();
@@ -148,8 +163,9 @@ async function whole({ page, state, problems, check, play, says, caption, ends, 
   await page.fill("#proof-search", "glucose");
   check("the same search finds what is there", await page.locator(".proof-count").innerText() === `${packet.toLowerCase().split("glucose").length - 1} matches`, await page.locator(".proof-count").innerText());
   check("the secret marker stays hidden", !(await page.locator(".proof pre").innerText()).includes(JSON.parse(packet).leaves.find((l) => l.name === "canary").value));
-  check(`it takes its time, ${seconds} s`, seconds >= 55 && seconds <= 86);
+  check(`it takes its time, ${seconds} s`, seconds >= 55 && seconds <= 94);
   check("the cover names the right length", Math.abs(Number(COVER.foot.match(/(\d+) seconds/)[1]) - seconds) <= 8, seconds);
+  check("no request carries the PDF or its unread line", asked.some((r) => r.body) && !asked.some((r) => /%PDF|repeat sample/.test(r.body)));
   await copyIsClean();
   await axe("in the search");
   check("nothing breaks the CSP or logs an error", !problems.length, problems);
@@ -189,7 +205,7 @@ for (const engine of ["chromium", "webkit"]) {
     check("sending works by hand, with the labelled stand-in", state.received.length === 1);
     await page.locator(".player-main").click();
     await page.waitForFunction(() => document.documentElement.dataset.player === "playing");
-    check("Play Again starts from a clean page and plays at once, without the cover", await page.locator("[data-action=lock]").first().isVisible() && await page.locator(".cover").count() === 0);
+    check("Play Again starts from a clean page and plays at once, without the cover", await page.locator("main [data-action=open-file]").first().isVisible() && await page.locator(".cover").count() === 0);
     await untouched();
   }, { passkey: engine === "chromium" }));
   for (const what of ["localStorage", "sessionStorage", "credentials"]) scenes.push(() => scene(`${what} can't be replaced`, engine, async ({ page, check, asked, untouched }) => {
@@ -197,10 +213,22 @@ for (const engine of ["chromium", "webkit"]) {
     await page.waitForTimeout(500);
     const text = await page.locator("main").innerText();
     check("the demo stops with a clear message", text.includes("The Demo Can't Run Here") && text.includes(what), text);
-    check("the app never started", await page.locator(".document, .player").count() === 0 && !asked.some((url) => url.includes(":8787")));
+    check("the app never started", await page.locator(".document, .player").count() === 0 && !asked.some(({ url }) => url.includes(":8787")));
     await untouched();
   }, { init: blocked(what) }));
 }
+scenes.push(() => scene("take over the paper", "chromium", async ({ page, play, says, check }) => {
+  await play();
+  await says(SAY.paper);
+  await page.getByRole("button", { name: "Take Over" }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.player === "taken");
+  check("the paper goes, and nothing was opened", await page.locator(".paper").count() === 0 && await page.locator("main [data-state=empty]").count() === 1);
+  const chooser = page.waitForEvent("filechooser", { timeout: 5000 });
+  await page.locator("main [data-action=open-file]").click();
+  await (await chooser).setFiles({ name: "report.pdf", mimeType: "application/pdf", buffer: PDF });
+  await page.waitForSelector(".read-line");
+  check("then the person's own click opens the computer's file window, and the PDF is read", await page.locator(".read-line").innerText() === READ);
+}));
 scenes.push(() => scene("reduced motion", "chromium", async (t) => {
   await t.play();
   await t.page.waitForSelector(".player-ring.shown");
@@ -219,7 +247,7 @@ scenes.push(() => scene("agent down", "chromium", async ({ page, state, play, en
   await copyIsClean();
   check("the check finds no personal detail in the recorded packet either", await page.locator(".last .card-check").innerText() === LAST.checked(0) && (await page.locator(".last .kept li").allInnerTexts()).join() === ["Weight", "Other Labs", ...LAST.who].join());
   const went = recorded.packet.leaves.filter((l) => l.kind).length;
-  check("the recorded run left out the same parts as the script", await page.locator(".last .card-count").innerText() === LAST.entries(went, sample.records.length) && went === 83 && !/weight|sodium|tsh|ferritin|fictiva/i.test(JSON.stringify(recorded.packet)));
+  check("the recorded run left out the same parts as the script", await page.locator(".last .card-count").innerText() === LAST.entries(went, ALL) && went === 18 && !/weight|sodium|tsh|ferritin|fictiva/i.test(JSON.stringify(recorded.packet)));
   await page.getByRole("button", { name: LAST.search }).click();
   check("and the search says that it is a recorded run", await page.locator("#proof-title").innerText() === PROOF.recorded);
   await untouched();
@@ -250,7 +278,7 @@ scenes.push(() => scene("stage", "chromium", async ({ page, passkeys, play, ends
 }, { stage: true, passkey: true, init: () => new MutationObserver(() => { if (document.querySelector(".demo-approval")) window.sawStandIn = true; }).observe(document, { childList: true, subtree: true }) }));
 
 if (!only) {
-  const normal = app.built["app.js"], words = ["Demo approval", "demo-approval", "openhealth-demo-device", "softwareKeys", "player-bar", "placesOf", "card-words"];
+  const normal = app.built["app.js"], words = ["Demo approval", "demo-approval", "openhealth-demo-device", "softwareKeys", "player-bar", "placesOf", "card-words", "page 1 of 2"];
   check("the normal bundle contains no stand-in, no player and no search", words.every((w) => app.built["demo/demo.js"].includes(w) && !normal.includes(w)), words.filter((w) => normal.includes(w)).join());
   const page = async (path) => (await readFile(new URL(`../../web/vault/${path}`, import.meta.url), "utf8")), head = (html) => html.slice(html.indexOf("<meta"), html.indexOf("<title")).replaceAll("../", "");
   const [plain, demo] = [await page("index.html"), await page("demo/index.html")], csp = (html) => html.match(/Content-Security-Policy" content="([^"]+)/)[1];

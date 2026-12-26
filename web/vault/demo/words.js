@@ -4,9 +4,10 @@ export const BRAND = "OpenHealth";
 export const COVER = {
   why: "An AI agent can read your lab results and write a report for you.",
   promise: "You choose which health data an AI agent gets.", // the project's tagline, word for word
-  foot: "Invented patient. This demo presses the buttons of the real app. About 80 seconds.", // the number comes from the measured run
+  foot: "Invented patient. This demo presses the buttons of the real app. About 90 seconds.", // the number comes from the measured run
 };
 export const SAY = {
+  paper: "A lab report, as a PDF", reads: "Your browser reads it",
   stake: "Your summary has your name", locked: "Your device keeps it locked", check: "Here your device would check you", touch: "Touch ID",
   choose: "You choose each part", weight: "You leave out your weight", labs: "You leave out the other labs",
   noName: "Your name is not in the copy", noDates: "Dates become day numbers", notSent: "Nothing is sent yet",

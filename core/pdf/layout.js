@@ -12,7 +12,8 @@ const SAME_ON_EVERY_PAGE = ["laboratory", "patient", "dateOfBirth", "recordNumbe
 const MISPLACED = new RegExp(`^(${[...LABELS.keys()].join("|")}|Test\\s+Result)\\b|\\b\\d{1,2} [A-Z][a-z]{2} \\d{4}\\b`, "i");
 const COLUMNS = ["Test", "Result", "Unit"];
 /** The spellings this layout prints. Another spelling could mean another scale, so it isn't read. */
-const UNITS = new Set(["%", "index", "mg/dL", "g/dL", "ng/dL", "ng/mL", "pg/mL", "mg/L", "uIU/mL", "mIU/L", "U/L", "nmol/L", "umol/L", "mmol/L", "10^9/L"]);
+const UNITS = new Set(["%", "index", "mg/dL", "g/dL", "ng/dL", "ng/mL", "pg/mL", "mg/L", "uIU/mL", "mIU/L", "U/L", "nmol/L", "umol/L", "mmol/L", "10^9/L", "kg"]);
+const VITALS = new Set(["Body Weight"]); // measured on the patient, not in the laboratory
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const SAME_LINE = 0.5, SAME_COLUMN = 3, SAME_CELL = 6, LINE_GAP = 6; // points; one point is 1/72 inch
 
@@ -141,6 +142,6 @@ export function vaultFromDraft({ document: d, rows }, confirmedIds) {
   return {
     schema: "openhealth.vault/1", synthetic: true, notice: "Invented test data. No real person, clinic or result.", handle: d.handle,
     identity: { fullName: d.patient, dateOfBirth: d.dateOfBirth, medicalRecordNumber: d.recordNumber, clinicianName: d.orderedBy },
-    records: kept.map(({ name, value, unit, collectedAt }) => ({ kind: "lab", name, value, unit, collectedAt, author: d.orderedBy, organization: d.laboratory, verification: "Lab report (synthetic)" })),
+    records: kept.map(({ name, value, unit, collectedAt }) => ({ kind: VITALS.has(name) ? "vital" : "lab", name, value, unit, collectedAt, author: d.orderedBy, organization: d.laboratory, verification: "Lab report (synthetic)" })),
   };
 }

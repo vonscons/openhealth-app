@@ -14,7 +14,7 @@ const listen = (server) => new Promise((done) => server.listen(0, "127.0.0.1", (
 
 /** The bundles by their path in dist, made in memory with the settings of "npm run app". */
 export async function bundles() {
-  const { outputFiles } = await build({ entryPoints: [join(VAULT, "app.js"), join(VAULT, "demo/demo.js")], bundle: true, format: "esm", outdir: join(VAULT, "dist"), write: false, loader: { ".html": "text" }, logLevel: "error" });
+  const { outputFiles } = await build({ entryPoints: { app: join(VAULT, "app.js"), "demo/demo": join(VAULT, "demo/demo.js"), reader: join(VAULT, "../../core/pdf/worker.js") }, bundle: true, format: "esm", outdir: join(VAULT, "dist"), write: false, loader: { ".html": "text", ".pdf": "binary" }, logLevel: "error" });
   return Object.fromEntries(outputFiles.map((f) => [f.path.slice(join(VAULT, "dist/").length), f.text]));
 }
 export async function serve() {

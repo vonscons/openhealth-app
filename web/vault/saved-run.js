@@ -3,15 +3,16 @@ import { assertReport, buildChosenPacket, merkleRoot, splitIdentity } from "../.
 import sample from "../../fixtures/OH-SUBJ-002.json";
 import saved from "./saved-run.json";
 
-let run = saved;
-/** The demo leaves parts out, so it brings a run that was recorded without them. `parts` names what was sent. */
-export const useRun = (other) => { run = other; };
+let run = saved, recordOf = async () => sample;
+/** The demo leaves parts out, so it brings a run that was recorded without them. `parts` names what was sent, and `record` gives the summary it was made from. */
+export const useRun = (other, record) => { run = other; recordOf = record; };
 
 export async function loadSavedRun() {
   const { recordedAt, parts, packet, packetHash, report } = run;
   if (await merkleRoot(packet.leaves) !== packet.merkleRoot) throw new Error("The saved packet was changed");
   assertReport(report, packet, packetHash);
-  const { records, dayZero } = parts ? await buildChosenPacket(sample, parts) : { records: sample.records, dayZero: splitIdentity(sample).dayZero };
+  const vault = await recordOf();
+  const { records, dayZero } = parts ? await buildChosenPacket(vault, parts) : { records: vault.records, dayZero: splitIdentity(vault).dayZero };
   const rows = records.map((record, i) => ({ record, leaf: packet.leaves[i] }));
   return { recordedAt, packetHash, report, rows, dayZero, handle: packet.handle };
 }

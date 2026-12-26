@@ -32,6 +32,13 @@ body { padding-bottom: var(--player-space); }
 .proof pre { height: min(22rem, 40vh); max-height: none; white-space: pre-wrap; overflow-wrap: anywhere; position: relative; }
 .proof mark { background: #FFE08A; color: var(--ink); }
 
+/* The lab report, as a sheet of paper with its second page behind it */
+.paper { position: fixed; z-index: 10; aspect-ratio: 595 / 842; transform-origin: 0 0; pointer-events: none; }
+/* The paper lies over the two links on a phone. Half a word beside it would only distract. */
+body:has(.paper) [data-state=empty] .links { visibility: hidden; }
+.paper svg { position: absolute; inset: 0; background: #FFFFFF; border: 1px solid var(--hairline); border-radius: 0.1875rem; box-shadow: var(--shadow); font-family: Helvetica, Arial, sans-serif; }
+.paper svg:first-child { transform: translate(0.75rem, 0.75rem); }
+
 /* The cover and the last picture: sheets like the summary itself. */
 .card { padding: 2rem 2.25rem; border-radius: 0.1875rem; transform-origin: 0 0; text-align: center; outline: none; animation: none; }
 .card h2 { letter-spacing: -0.03em; text-wrap: balance; }

@@ -2,6 +2,7 @@
 // The app's own buttons tell the story. A caption only adds what they can't say.
 import sample from "../../../fixtures/OH-SUBJ-002.json";
 import { openLast } from "./cards.js";
+import { answerFileWindow, giveFile, settlePaper, showPaper } from "./paper.js";
 import { closeProof, openProof, placesOf } from "./proof.js";
 import saved from "./recorded-run.json";
 import { canonicalBytes } from "../../../core/index.js";
@@ -35,21 +36,28 @@ export function patientSteps({ stage, sent, begin }) {
   const count = (word) => placesOf(word, sent() ?? canonicalBytes(saved.packet)).length;
   const proof = () => [
     { say: sent() ? SAY.search : undefined, run: async () => openProof(sent()), rest: 900 },
-    search(undefined, FOUND, 1500),
-    { when: () => sent() && !count(LEFT), ...search(SAY.left, LEFT, 1500) },
-    search(SAY.name, NAME, 1500),
-    { when: () => !count(NAME), say: SAY.gone, point: { css: ".proof-count" }, for: 2600, rest: 300 },
+    search(undefined, FOUND, 900),
+    { when: () => sent() && !count(LEFT), ...search(SAY.left, LEFT, 1200) },
+    search(SAY.name, NAME, 1400),
+    { when: () => !count(NAME), say: SAY.gone, point: { css: ".proof-count" }, for: 2500, rest: 300 },
   ];
   const close = { say: "", run: closeProof, rest: 500 };
 
   return [
-    { until: () => ready("lock"), what: "the summary", rest: 0 },
-    { run: begin, rest: 200 },
-    { say: SAY.stake, point: { css: ".document .patient" }, for: 2400, rest: 500 },
+    { until: () => ready("open-file"), what: "the first screen", rest: 0 },
+    { run: begin, rest: 100 },
+    { run: async () => answerFileWindow(), rest: 0 },
+    { press: { css: action("open-file") }, rest: 0 },
+    { say: SAY.paper, run: showPaper, rest: 2500 },
+    { say: SAY.reads, run: async () => giveFile(), rest: 400 },
+    { until: () => ready("lock"), what: "the values of the report", rest: 0 },
+    { run: settlePaper, rest: 500 },
+    { point: { css: ".read-line" }, optional: true, for: 1300, rest: 200 },
+    { say: SAY.stake, point: { css: ".document .patient" }, for: 1800, rest: 400 },
 
     { say: "", press: { css: action("lock") }, rest: 0 },
     checked(() => ready("unlock"), "the summary to lock"),
-    { say: SAY.locked, rest: 3000 },
+    { say: SAY.locked, rest: 2800 },
     { say: SAY.check, press: { css: action("unlock") }, rest: 0 },
     checked(() => ready("make-copy"), "the summary to open", SAY.check),
 
@@ -58,15 +66,15 @@ export function patientSteps({ stage, sent, begin }) {
     { scroll: inCopy(/^Weight/), optional: true, rest: 0 }, // what leaves is in view when it goes
     { say: SAY.weight, flip: part(/weight/i), to: false, optional: true, rest: 1500 },
     { scroll: inCopy(/^Other Labs/), optional: true, rest: 200 },
-    { say: SAY.labs, flip: part(/other labs/i), to: false, optional: true, rest: 1900 },
+    { say: SAY.labs, flip: part(/other labs/i), to: false, optional: true, rest: 1600 },
     { until: () => ready("make-copy"), what: "the copy", rest: 0 },
-    { say: SAY.noName, point: { css: ".document.agents .patient" }, for: 2800, rest: 300 },
+    { say: SAY.noName, point: { css: ".document.agents .patient" }, for: 2600, rest: 300 },
     { when: wide, say: SAY.noDates, point: { css: ".document.agents thead" }, for: 1600, rest: 300 }, // on a phone they are under the fold
 
     { say: "", press: { css: action("make-copy") }, rest: 0 },
     checked(() => ready("send") || recording(), "the copy", ""),
     { when: () => ready("send"), rest: 0, steps: () => [
-      { say: SAY.notSent, point: { css: "#session p" }, for: 2200, rest: 400 },
+      { say: SAY.notSent, point: { css: "#session p" }, for: 1900, rest: 400 },
       { say: SAY.send, press: { css: action("send") }, rest: 0 },
       { until: () => sent() || recording(), limit: 20_000, what: "the copy to go out", rest: 0 },
     ] },
@@ -87,10 +95,10 @@ export function patientSteps({ stage, sent, begin }) {
   ];
 }
 
-const look = { point: { css: ".findings li" }, for: 2600, rest: 400 };
+const look = { point: { css: ".findings li" }, for: 1900, rest: 400 };
 const reading = [
   { say: SAY.report, ...look },
-  { say: SAY.payoff, rest: 3600 },
+  { say: SAY.payoff, rest: 3400 },
 ];
 const fromRecording = [
   { say: SAY.recorded, press: recording, rest: 0 },
@@ -106,5 +114,5 @@ const lockAgain = [
   ] },
   { say: "", press: { css: action("done") }, rest: 0 }, // locks the summary again and ends the access
   { until: () => ready("unlock"), what: "the summary to lock again", rest: 0 },
-  { say: SAY.again, rest: 3000 },
+  { say: SAY.again, rest: 2800 },
 ];

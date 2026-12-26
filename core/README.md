@@ -64,7 +64,7 @@ const vault = vaultFromDraft(draft, confirmedRowIds);
 - **Draft**: `{document: {laboratory, patient, dateOfBirth, recordNumber, handle, orderedBy, pages}, rows, unread}`.
   - Row: `{id, name, value, printed, unit, collectedAt, page, line, box}`. `box` is `{x, y, width, height}` in points from the bottom left of an A4 page, 595 by 842.
   - Unread line: `{page, line, text, reason, box}`. `reason` is `not-in-layout`, `name`, `value`, `unit`, `date`, `duplicate` or `position`.
-- `vaultFromDraft` takes only confirmed rows, unchanged. It throws `nothing-confirmed` or `unknown-row`.
+- `vaultFromDraft` takes only confirmed rows, unchanged. The app shows every row and the unread lines, and pressing Lock confirms them all. It throws `nothing-confirmed` or `unknown-row`.
 
 The one supported layout, "OpenHealth Sample Lab Report, layout 1": one visit per page. Every page has the synthetic mark, the layout name, seven labels (Laboratory, Patient, Date of birth, Record number, Test subject, Ordered by, Collected) and one table with Test, Result and Unit. `Collected` looks like `14 Aug 2026, 08:15 +07:00`. A result is a plain number. `node fixtures/generate-lab-report.mjs` writes the sample.
 

@@ -444,7 +444,7 @@ async function start() {
   } else if (old) clearSessionMark(); // a copy of a tab that is still open
   app.choice = await firstChoice();
   // The first check of a record compiles its search patterns, about 60 ms. Done here, it holds up no screen later.
-  if (app.choice.kind === "plain") await admitRecord(app.choice.vault).catch(() => {}); // Lock checks again, and says what is wrong
+  if (app.choice?.kind === "plain") await admitRecord(app.choice.vault).catch(() => {}); // Lock checks again, and says what is wrong
   history.replaceState({ step: "record" }, "");
   draw({ focus: null });
   if (app.loose.length) {

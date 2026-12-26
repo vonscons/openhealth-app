@@ -53,9 +53,9 @@ A PDF from a lab usually holds real text with a position for every piece. We rea
 | **No guessing** | Anything unclear goes on a list of lines that were not read |
 | **Refusal** | Two different results for one test at one time: neither is taken. Hidden text, pictures or odd fonts: the file is refused |
 | **Place on the page** | Every value keeps its page and position, so it can be shown next to the original |
-| **You confirm** | Only values the person confirmed go into the record. The program can't change them on the way |
+| **You confirm** | You see every value and the lines that were not read. Pressing Lock accepts the values. Nothing is stored before |
 
-**Measured so far:** on our own invented sample report, 36 of 36 values are right and the one unclear line is listed, not guessed.
+**Measured so far:** on our own invented sample report, 38 of 38 values are right and the one unclear line is listed, not guessed.
 
 **What that doesn't prove:** it's one layout, made by us. It says nothing about other labs, scans or phone photos. No reader is right every time, so the person's check against the page always stays. A test with several layouts, scans and photos in the browser is running. Its results go here, good or bad.
 
@@ -64,7 +64,7 @@ A PDF from a lab usually holds real text with a position for every piece. We rea
 | Part | State |
 |---|---|
 | Lock, unlock, choose parts, build the copy, check, send, save as a file, report, stop | Works in Chrome |
-| Open the sample PDF | Works and tested, not on screen yet |
+| Open the sample PDF | Works in the app and in the demo. Only our own sample layout |
 | Copy for a doctor | Planned |
 | Other PDF layouts, scans, photos | Being tested. Not supported |
 | iPhone and Safari | Not tested yet |

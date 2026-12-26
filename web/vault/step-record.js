@@ -1,19 +1,24 @@
 // Step 1: lock a record on this device, or unlock the one already here.
 import sample from "../../fixtures/OH-SUBJ-002.json";
+import samplePdf from "../../fixtures/OH-SUBJ-002-lab-report.pdf";
 import { formatBytes, formatDate } from "./airlock-view.js";
 import { LOCK_METHOD, LOCK_PASSWORD, PRIVACY } from "./config.js";
 import { createDeviceKey, fileId, lockPassword, newPassword, openPassword, prfOutput, readPassword } from "./device.js";
 import { documentPage, squaresFrom, yourDocument } from "./document.js";
 import { admitRecord, deletePassword, deleteSealed, loadDeviceKey, loadPassword, loadSealed, passwordsDamaged, readRecordFile, saveDeviceKey, savePassword, saveSealed } from "./files.js";
+import { isPdf, openReport } from "./reader.js";
 import { checkFile, FILE_EXTENSION, MIN_PASSPHRASE, NOTICE, openRecord, sealRecord } from "./seal.js";
 import { announce, button, confirmDialog, disclosure, download, el, focusMain, icon, mainBusy, mainButton, named, notice, outside, stage } from "./ui.js";
 import { WORDS } from "./words.js";
 
 export const sampleChoice = () => ({ kind: "plain", name: "Sample record", vault: sample });
+let offer = sampleChoice;
+/** The demo begins before there is any record. */
+export const startEmpty = () => { offer = () => null; };
 /** What step 1 offers first: the sealed record in this browser, or else the sample. */
 export async function firstChoice() {
   const bytes = loadSealed();
-  return bytes ? sealedChoice("Your locked record", bytes, true) : sampleChoice();
+  return bytes ? sealedChoice("Your locked record", bytes, true) : offer();
 }
 /** `box` is the encrypted password this browser holds for the file, or null when only the patient has it. */
 async function sealedChoice(name, bytes, stored = false) {
@@ -26,6 +31,8 @@ const FILE_ERRORS = {
   format: "Only OpenHealth files open here. Try another file.",
   real: "Only test data opens here. Try another file.",
   rule: "One entry has no sharing rule. Open another file.",
+  report: "Only our sample report opens here for now.",
+  reader: "The report couldn't be read. Try again.",
 };
 
 export function downloadSealed(app) {
@@ -46,16 +53,26 @@ const howLocked = (app) => [el("p", {}, LOCK_METHOD), app.byDevice && el("p", {}
 /** Before the patient acts, the file itself is what they have. Its name shows only when they picked it. */
 const fileName = (choice) => !choice.stored && choice.vault !== sample && el("p", { className: "hint file-name" }, choice.name);
 
+/** What came out of a PDF. A line that was not read is there to look at, never guessed. Once the record is locked, only the numbers stay. */
+function readLine({ read, unread }, open) {
+  const text = WORDS.read(read, unread.length);
+  if (!open || !unread.length) return el("p", { className: "hint read-line" }, text);
+  const node = disclosure(text, el("ul", {}, ...unread.map((u) => el("li", {}, WORDS.unread(u)))));
+  node.classList.add("read-line");
+  return node;
+}
+
 export function recordStep(app) {
   if (app.vault) return unlockedView(app);
   const { choice } = app;
   const seal = choice?.kind === "plain";
-  if (!choice) return [stage("empty", WORDS.start, el("div", { className: "no-page" }), [reloadNotice(app), app.wrongAddress && addressNotice(app), app.fileError && notice("fail", FILE_ERRORS[app.fileError]), el("div", { className: "links" }, sampleButton(app)), el("div", { hidden: true }, fileInput(app))],
+  if (!choice) return [stage("empty", WORDS.start, el("div", { className: "no-page" }), [reloadNotice(app), app.wrongAddress && addressNotice(app), app.fileError && notice("fail", FILE_ERRORS[app.fileError]), el("div", { className: "links" }, sampleButton(app), samplePdfButton()), el("div", { hidden: true }, fileInput(app))],
     mainButton({ action: "open-file", text: WORDS.openFile, run: () => document.getElementById("file").click() }))];
   app.page = documentPage({ title: WORDS.yours, ...(seal ? { content: yourDocument(choice.vault) } : { bytes: squaresFrom(choice.bytes) }) });
   const device = usesDevice(app, choice), form = (device ? deviceForm : passphraseForm)(app, choice);
   return [stage(seal ? "plain" : "locked", WORDS.start, app.page.node, [
     fileName(choice),
+    choice.report && readLine(choice.report, seal),
     reloadNotice(app),
     app.wrongAddress && addressNotice(app),
     form.node,
@@ -103,6 +120,7 @@ function moreFiles(app) {
   return [
     choice?.kind !== "plain" && !app.fileError && choice && !choice.stored && sampleButton(app),
     choice?.kind === "plain" && choice.vault !== sample && sampleButton(app),
+    samplePdfButton(),
     choice?.kind === "sealed" && choice.stored && button(choice.box ? "Delete Locked Record" : "Forgot Passphrase", () => forget(app), "link"),
   ];
 }
@@ -175,12 +193,19 @@ function addressNotice(app) {
 
 const sampleButton = (app, kind = "link") => button("Use Sample", () => app.choose(sampleChoice()), kind === "link" ? "link" : kind);
 
-const fileInput = (app) => el("input", { type: "file", id: "file", className: "file-input", accept: ".json,.pqe", "aria-label": WORDS.openFile, onchange: (e) => pick(app, e.target.files[0]) });
+const samplePdfButton = () => named("sample-pdf", button("Get Sample PDF", () => download("sample-lab-report.pdf", [samplePdf], "application/pdf"), "link"));
+
+const fileInput = (app) => el("input", { type: "file", id: "file", className: "file-input", accept: ".json,.pqe,.pdf", "aria-label": WORDS.openFile, onchange: (e) => pick(app, e.target.files[0]) });
 const filePicker = (app) => el("span", { className: "file" }, fileInput(app), el("label", { for: "file", className: "button link", "data-action": "open-file" }, WORDS.openFile));
 
 async function pick(app, file) {
   if (!file) return;
   try {
+    if (await isPdf(file)) {
+      if (!app.vault) mainBusy(WORDS.readingFile);
+      const { vault, ...report } = await openReport(file);
+      return await app.replaceWith({ kind: "plain", name: file.name, vault, report });
+    }
     if (file.size > 10_000_000) throw Object.assign(new Error("Too large"), { code: "format" });
     const found = await readRecordFile(new Uint8Array(await file.arrayBuffer()));
     await app.replaceWith(found.sealed ? await sealedChoice(file.name, found.sealed) : { kind: "plain", name: file.name, vault: found.vault });
@@ -301,6 +326,7 @@ async function lockAway(app, choice, sealed, recovery = null) {
   await app.page.cover(squaresFrom(sealed));
   if (app.choice !== choice) return;
   Object.assign(app, { recovery, passwordSaved: false, recoveryFile: next.file, lockedHandle: choice.vault.handle });
+  if (choice.report) next.report = { read: choice.report.read, unread: { length: choice.report.unread.length } }; // the page keeps its place, without the text
   app.choose(next, null, { quiet: true });
   announce("Locked.");
 }

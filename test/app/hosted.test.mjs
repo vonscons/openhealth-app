@@ -43,11 +43,12 @@ test("the build holds only the public app, and no key", async () => {
   const { sources } = await buildWeb({ out, env: { ANTHROPIC_API_KEY: KEY, KV_REST_API_TOKEN: "store-secret" } });
   const files = (await readdir(out, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(out.length + 1)).sort();
   assert.deepEqual(files, [
-    "demo/index.html", "dist/app.js", "dist/demo/demo.css", "dist/demo/demo.js", "fonts/IBM-Plex-OFL.txt", "fonts/Plus-Jakarta-Sans-OFL.txt", "fonts/ibm-plex-mono-latin-400-normal.woff2",
+    "demo/index.html", "dist/app.js", "dist/demo/demo.css", "dist/demo/demo.js", "dist/reader.js", "fonts/IBM-Plex-OFL.txt", "fonts/Plus-Jakarta-Sans-OFL.txt", "fonts/ibm-plex-mono-latin-400-normal.woff2",
     "fonts/ibm-plex-sans-latin-400-normal.woff2", "fonts/ibm-plex-sans-latin-500-normal.woff2", "fonts/ibm-plex-sans-latin-600-normal.woff2",
     "fonts/plus-jakarta-sans-latin-wght-normal.woff2", "icon.svg", "index.html", "style.css"]);
-  // The bundle is made only from the app, the core, the synthetic sample and the lock's cryptography.
-  assert.deepEqual(sources.filter((s) => !/^(web\/hosted\.js$|(web\/vault|web\/player|core|fixtures|node_modules\/@noble)\/)/.test(s)), []);
+  // The bundle is made only from the app, the core, the synthetic sample, the lock's cryptography and the PDF reader, which stays out of the page.
+  assert.deepEqual(sources.filter((s) => !/^(web\/hosted\.js$|(web\/vault|web\/player|core|fixtures|node_modules\/@noble|node_modules\/pdfjs-dist)\/)/.test(s)), []);
+  for (const page of ["dist/app.js", "dist/demo/demo.js"]) assert.ok(!(await readFile(join(out, page), "utf8")).includes("pdfjsWorker"), page);
   // What stands in for storage and the passkey belongs to the demo alone.
   assert.ok(!(await readFile(join(out, "dist/app.js"), "utf8")).includes("Demo approval"));
   for (const file of files.filter((f) => /\.(js|html|css)$/.test(f))) {

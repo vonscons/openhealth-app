@@ -1,13 +1,13 @@
 // The two pictures around the story, in one look: the cover before Play, and the last picture, which stays.
 import { canonicalBytes, scanOutbound } from "../../../core/index.js";
-import sample from "../../../fixtures/OH-SUBJ-002.json";
 import { formatDate, partsOf } from "../airlock-view.js";
 import { button, el } from "../ui.js";
 import saved from "./recorded-run.json";
+import { recordOf } from "./paper.js";
 import { closeProof, openProof } from "./proof.js";
 import { BRAND, COVER, LAST } from "./words.js";
 
-const TURN_MS = 1100, SECOND_LINE_MS = 900, CALM = "cubic-bezier(0.65, 0, 0.35, 1)", LAND = "cubic-bezier(0.2, 0, 0, 1)";
+const TURN_MS = 700, SECOND_LINE_MS = 900, CALM = "cubic-bezier(0.65, 0, 0.35, 1)", LAND = "cubic-bezier(0.2, 0, 0, 1)";
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const over = (move) => move.finished.catch(() => {});
 
@@ -19,7 +19,7 @@ function card(kind, title, ...kids) {
   return { node, words };
 }
 
-/** Shows the cover. The returned function turns its sheet into the real summary behind it, and resolves once the first scene stands free. */
+/** Shows the cover. The returned function lets it go, and resolves once the app's empty first screen stands free. */
 export function openCover() {
   const { node, words } = card("cover", "cover-promise", el("p", { className: "card-small" }, COVER.why), el("h2", { id: "cover-promise" }, COVER.promise), el("p", { className: "card-foot" }, COVER.foot));
   // Nothing behind the cover can be changed, so a click beside Play must not count as one in the app.
@@ -28,15 +28,12 @@ export function openCover() {
   node.addEventListener("close", () => { kinds.forEach((kind) => removeEventListener(kind, still, true)); node.remove(); });
 
   return async function turn() {
-    const page = document.querySelector("main .document .sheet");
     if (!node.open) return;
-    if (!page || reduced()) return node.close();
-    const a = node.getBoundingClientRect(), b = page.getBoundingClientRect(), time = { duration: TURN_MS, easing: CALM, fill: "both" };
-    const there = `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width}, ${b.height / a.height})`;
+    if (reduced()) return node.close();
+    const time = { duration: TURN_MS, easing: CALM, fill: "both" };
     await Promise.all([
       words.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "both" }), // gone before the sheet changes its shape
-      node.animate([{ transform: "none" }, { transform: there }], time),
-      node.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], time),
+      node.animate([{ opacity: 1 }, { opacity: 0 }], time),
       node.animate([{ opacity: 1 }, { opacity: 0 }], { ...time, pseudoElement: "::backdrop" }),
     ].map(over));
     node.close();
@@ -47,11 +44,11 @@ export function openCover() {
  * What went out and what stayed, read back from the bytes. The parts are named by the app's own rule, so a part counts as left out only if none of its entries went.
  * `found` is the result of the app's own check for personal details, run once more on these bytes.
  */
-export function splitOf(bytes) {
+export function splitOf(bytes, record) {
   const entries = JSON.parse(new TextDecoder().decode(bytes)).leaves.filter((l) => l.kind && l.kind !== "session"); // without the app's own marker
   const got = partsOf({ records: entries }), ids = new Set(got.map((p) => p.id)), count = got.reduce((n, p) => n + p.count, 0);
-  const kept = partsOf(sample).filter((p) => !ids.has(p.id)), scan = scanOutbound(bytes, sample);
-  return { got: got.map((p) => p.label), kept: kept.map((p) => p.label), sent: count, all: sample.records.length, found: scan.fields.reduce((n, f) => n + f.matches, 0), ok: scan.ok };
+  const kept = partsOf(record).filter((p) => !ids.has(p.id)), scan = scanOutbound(bytes, record);
+  return { got: got.map((p) => p.label), kept: kept.map((p) => p.label), sent: count, all: record.records.length, found: scan.fields.reduce((n, f) => n + f.matches, 0), ok: scan.ok };
 }
 
 /**
@@ -59,7 +56,7 @@ export function splitOf(bytes) {
  * `sent` is null when nothing went out: then the packet of the recorded run is searched, and the foot says so. `reported`: the agent answered live.
  */
 export async function openLast({ sent, reported }) {
-  const split = splitOf(sent ?? canonicalBytes(saved.packet)), clean = split.ok && split.found === 0;
+  const split = splitOf(sent ?? canonicalBytes(saved.packet), await recordOf()), clean = split.ok && split.found === 0;
   const did = reported ? "live" : sent ? "none" : "recorded";
   const second = el("span", {}, did === "none" ? LAST.neverSent : LAST.never);
   const side = (kind, title, names, n) => el("section", { className: kind }, el("h3", {}, title), el("ul", { role: "list" }, ...names.map((name) => el("li", {}, name))), n && el("p", { className: "card-count" }, LAST.entries(n, split.all)));

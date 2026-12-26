@@ -48,16 +48,16 @@ try {
   const open = (buffer, limit) => page.evaluate(([list, ms]) => open_(list, ms), [[...buffer], limit]);
 
   const good = await open(readFileSync(at("fixtures/OH-SUBJ-002-lab-report.pdf")));
-  assert.equal(good.draft?.rows.length, 36, JSON.stringify(good));
+  assert.equal(good.draft?.rows.length, 38, JSON.stringify(good));
   assert.equal(good.draft.unread.length, 1);
-  console.log(`opens the sample: 36 values, 1 unread line, ${good.ms} ms`);
+  console.log(`opens the sample: 38 values, 1 unread line, ${good.ms} ms`);
 
   const pages = sampleVisits(vault).map(visitPage);
   const bait = `${origin}/stolen`;
   // Two pages take objects 6 to 9, so the actions are 10 and 11.
   const active = pdfFile(pages, { catalog: "/OpenAction 10 0 R /AA << /WC 11 0 R >> ", objects: [`<< /S /JavaScript /JS (app.launchURL\\("${bait}"\\)) >>`, `<< /S /URI /URI (${bait}) >>`] });
   const withActions = await open(active);
-  assert.equal(withActions.draft?.rows.length, 36, JSON.stringify(withActions));
+  assert.equal(withActions.draft?.rows.length, 38, JSON.stringify(withActions));
   console.log("a file with a script and a link action: read as text, nothing runs");
 
   // 300 MB of drawing commands in a small file.
@@ -67,7 +67,7 @@ try {
   const heavy = await open(bomb, 3000);
   assert.equal(typeof heavy.code, "string");
   assert.ok(heavy.ms < 4500, `${heavy.ms} ms`);
-  assert.equal((await open(readFileSync(at("fixtures/OH-SUBJ-002-lab-report.pdf")))).draft?.rows.length, 36);
+  assert.equal((await open(readFileSync(at("fixtures/OH-SUBJ-002-lab-report.pdf")))).draft?.rows.length, 38);
   console.log(`a ${Math.round(bomb.length / 1000)} KB file that unpacks to 300 MB: ${heavy.code} after ${heavy.ms} ms, and the page still works`);
 
   const left = await page.evaluate(() => new Promise((ok) => {

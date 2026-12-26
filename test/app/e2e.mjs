@@ -253,9 +253,11 @@ async function stubbed() {
     check("short passphrase explained", await shows(page, "Enter at least 12 characters."));
     await page.fill("#passphrase", PASS); await page.fill("#repeat", `${PASS}x`); await page.keyboard.press("Enter");
     check("mismatch explained", await shows(page, "The passphrases don't match."));
+    const refusal = (words) => page.locator("[data-notice=fail]", { hasText: words }).waitFor({ timeout: 12_000 }).then(() => true, () => false); // a PDF goes through the worker first
     await choose(page, "scan.pdf", "%PDF-1.7");
-    await page.waitForSelector("[data-notice=fail]");
-    check("unsupported file: words", await shows(page, "Only OpenHealth files open here. Try another file."));
+    check("a PDF that is not our sample: words", await refusal("Only our sample report opens here for now."));
+    await choose(page, "notes.txt", "Not a record");
+    check("unsupported file: words", await refusal("Only OpenHealth files open here. Try another file."));
     await inspect(page, "file-error");
     await press(page, "Use Sample");
     await choose(page, "patient.json", { resourceType: "Bundle" });

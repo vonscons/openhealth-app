@@ -16,7 +16,7 @@
   "scripts": {
     "build": "forge build",
     "test": "sh scripts/test.sh",
-    "app": "esbuild web/vault/app.js web/vault/demo/demo.js --bundle --loader:.html=text --format=esm --outdir=web/vault/dist --servedir=web/vault --serve=127.0.0.1:5174",
+    "app": "esbuild app=web/vault/app.js demo/demo=web/vault/demo/demo.js reader=core/pdf/worker.js --bundle --loader:.html=text --loader:.pdf=binary --format=esm --outdir=web/vault/dist --servedir=web/vault --serve=127.0.0.1:5174",
     "agent": "node agent/server.mjs",
     "build:web": "node scripts/build-web.mjs",
     "case": "node scripts/run-case.mjs",

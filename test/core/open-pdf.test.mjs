@@ -19,14 +19,14 @@ const draft = await read(committed);
 test("the committed PDF is what the generator writes", () => assert.ok(samplePdf(vault).equals(committed)));
 
 test("every value read equals the record, and the patient, dates and places are there", () => {
-  assert.equal(draft.rows.length, 36);
+  assert.equal(draft.rows.length, 38);
   for (const r of draft.rows) {
     const record = vault.records.find((v) => v.name === r.name && v.collectedAt === r.collectedAt);
     assert.deepEqual([r.value, r.unit], [record.value, record.unit]);
     assert.equal(r.printed, String(record.value));
     assert.ok(r.page >= 1 && r.line > 0 && r.box.width > 0 && r.box.height > 0);
   }
-  assert.equal(new Set(draft.rows.map((r) => r.id)).size, 36);
+  assert.equal(new Set(draft.rows.map((r) => r.id)).size, 38);
   assert.deepEqual(draft.document, { laboratory: vault.records[0].organization, patient: vault.identity.fullName, dateOfBirth: vault.identity.dateOfBirth,
     recordNumber: vault.identity.medicalRecordNumber, handle: vault.handle, orderedBy: vault.records[0].author, pages: 2 });
 });
@@ -53,15 +53,15 @@ test("text that is off the page or printed over a value is not read as a value",
   const over = await read(changed((p) => { p.extra = text(302, 568, 10.5, "999"); }));
   assert.equal(over.rows.some((r) => r.name === "Fasting Glucose"), false);
   const outside = await read(changed((p) => { p.extra = text(700, 100, 10, "outside"); }));
-  assert.equal(outside.rows.length, 36); // pdf.js drops text that lies outside the page
+  assert.equal(outside.rows.length, 38); // pdf.js drops text that lies outside the page
 });
 
 test("a date that can't be read or doesn't exist takes its page's values out", async () => {
   for (const bad of ["31 Feb 2026, 08:15 +07:00", "08/14/2026", "14 Aug 2026", "14 Aug 2026, 25:15 +07:00"]) {
     const { rows, unread } = await read(changed(setFact("Collected", bad, 1)));
-    assert.equal(rows.length, 18, bad);
+    assert.equal(rows.length, 19, bad);
     assert.ok(rows.every((r) => r.page === 2));
-    assert.equal(unread.filter((u) => u.reason === "date").length, 18);
+    assert.equal(unread.filter((u) => u.reason === "date").length, 19);
   }
 });
 
@@ -120,7 +120,9 @@ test("the confirmed rows become a record that the airlock accepts", async () => 
   const chosen = draft.rows.slice(0, 20).map((r) => r.id);
   const made = vaultFromDraft(draft, chosen);
   assert.equal(made.records.length, 20);
-  for (const r of made.records) assert.deepEqual(r, vault.records.find((v) => v.name === r.name && v.collectedAt === r.collectedAt));
+  // The sample's weight is self-reported. In the PDF the laboratory names it, so only its source differs.
+  for (const r of made.records) assert.deepEqual(r, { ...vault.records.find((v) => v.name === r.name && v.collectedAt === r.collectedAt), verification: "Lab report (synthetic)" });
+  assert.deepEqual(core.shareGroups(vaultFromDraft(draft, draft.rows.map((r) => r.id))).map((g) => [g.id, g.count]), [["glucose", 8], ["lipids", 10], ["weight", 2], ["labs", 18]]);
   const { packet, bytes } = await core.buildChosenPacket(made, core.shareGroups(made).map((g) => g.id));
   await core.assertPacket(packet);
   assert.ok(core.scanOutbound(bytes, made).ok);
@@ -233,8 +235,8 @@ test("a fragment close to a row takes the row out", async () => {
 });
 
 test("impossible time zones and birth dates are not accepted", async () => {
-  for (const zone of ["+14:01", "+15:00", "-12:30", "-00:00", "+07:60"]) assert.equal((await read(changed(setFact("Collected", `14 Aug 2026, 08:15 ${zone}`, 1)))).rows.length, 18, zone);
-  for (const zone of ["+14:00", "-12:00", "+05:45", "+00:00"]) assert.equal((await read(changed(setFact("Collected", `14 Aug 2026, 08:15 ${zone}`, 1)))).rows.length, 36, zone);
+  for (const zone of ["+14:01", "+15:00", "-12:30", "-00:00", "+07:60"]) assert.equal((await read(changed(setFact("Collected", `14 Aug 2026, 08:15 ${zone}`, 1)))).rows.length, 19, zone);
+  for (const zone of ["+14:00", "-12:00", "+05:45", "+00:00"]) assert.equal((await read(changed(setFact("Collected", `14 Aug 2026, 08:15 ${zone}`, 1)))).rows.length, 38, zone);
   for (const born of ["9 Mar 1884", "9 Mar 0084", "9 Mar 2027"]) await assert.rejects(read(changed(setFact("Date of birth", born))), coded("unknown-layout"), born);
 });
 

@@ -1,11 +1,12 @@
 // Browser check of the hosted build: the real pages in dist/ with the headers of vercel.json, and two agent instances that share a store.
 //   npm run test:hosted        Chromium with a virtual passkey. Uses free ports only
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { createHostedAgent } from "../../agent/hosted.mjs";
 import { buildWeb, SITE } from "../../scripts/build-web.mjs";
+import { WORDS } from "../../web/vault/words.js";
 import { fakeClaude, fakeStore, fakeVercel } from "./hosted-harness.mjs";
 
 let failed = 0;
@@ -55,6 +56,50 @@ async function visit(env, { site: builtFor } = {}) {
     site.close();
   };
   return { page, cdp, authenticatorId, requests, headers: response.headers(), quiet };
+}
+
+/** The lab report on the built site, with its real headers: the worker, the lines that were not read, a refusal, and what stays. */
+async function openPdf(name, engine) {
+  const out = join(folder, `pdf-${name}`), agent = createHostedAgent(store.env), site = await fakeVercel({ out, pick: () => agent }), origin = `http://localhost:${site.port}`, own = await engine.launch();
+  const said = (what) => `PDF, ${name}: ${what}`, pdf = await readFile(new URL("../../fixtures/OH-SUBJ-002-lab-report.pdf", import.meta.url));
+  try {
+    await buildWeb({ out, env: store.env, site: origin });
+    const context = await own.newContext(), page = await context.newPage(), requests = [], problems = [];
+    await context.addInitScript(() => { window.violations = []; document.addEventListener("securitypolicyviolation", (e) => window.violations.push(`${e.violatedDirective} ${e.blockedURI}`)); });
+    context.on("request", (r) => requests.push({ url: r.url(), method: r.method(), body: r.postDataBuffer()?.toString("latin1") ?? "" }));
+    page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problems.push(m.text()); });
+    page.on("pageerror", (e) => problems.push(e.message));
+    await page.goto(origin);
+    await page.waitForSelector("h1");
+    const give = (file) => page.setInputFiles("#file", file), refused = async (file) => { await give(file); return page.locator("[data-notice=fail]").innerText(); };
+    const other = Buffer.from(pdf.toString("latin1").replaceAll("SYNTHETIC TEST DOCUMENT", "LABORATORY TEST REPORT "), "latin1");
+    check(said("a report without our mark is refused in one plain sentence"), await refused({ name: "real.pdf", mimeType: "application/pdf", buffer: other }) === "Only our sample report opens here for now.");
+    check(said("nothing of it is on the page"), await page.locator(".document").count() === 0);
+    const [saved] = await Promise.all([page.waitForEvent("download"), act(page, "sample-pdf")]), path = join(folder, `${name}.pdf`);
+    await saved.saveAs(path);
+    check(said("the sample can be downloaded"), (await readFile(path)).equals(pdf));
+    await give(path);
+    await on(page, "plain");
+    const line = page.locator(".read-line");
+    check(said("the page says how much was read"), await line.innerText() === WORDS.read(38, 1), await line.innerText());
+    await line.locator("summary").click();
+    check(said("the line that was not read is one press away, and not in the summary"), (await line.innerText()).includes("Page 2: Homocysteine repeat sample requested") && !/Homocysteine/.test(await page.locator(".document").innerText()));
+    check(said("the values stand on the page"), /Fasting Glucose\s+104\s+92/.test(await page.locator(".document").innerText()));
+    check(said("nothing is stored before Lock"), await page.evaluate(() => localStorage.length) === 0);
+    for (const id of ["#passphrase", "#repeat"]) await page.fill(id, "a long passphrase here");
+    await act(page, "lock");
+    await on(page, "locked");
+    const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
+    check(said("only the locked record is kept: no PDF, no value, no unread line"), /openhealth-sealed/.test(kept) && !/%PDF|JVBERi|Glucose|Fictiva|Homocysteine/.test(kept) && !/Homocysteine|Glucose 1/.test(await body(page)));
+    await page.fill("#passphrase", "a long passphrase here");
+    await act(page, "unlock");
+    await on(page, "choose");
+    check(said("unlocked, the same record can be chosen from"), await page.locator("main [role=switch]").count() === 4);
+    check(said("the worker came from the site, and no request carried the PDF"), requests.some((r) => r.url === `${origin}/dist/reader.js`) && requests.every((r) => new URL(r.url).origin === origin || r.url.startsWith("blob:")) && !requests.some((r) => /%PDF|Homocysteine/.test(r.body)), requests.map((r) => r.url).join());
+    const bad = [...problems, ...await page.evaluate(() => window.violations)];
+    check(said("no policy violation and no page error"), !bad.length, bad.join("; "));
+  } catch (e) { check(said("runs through"), false, e.message.split("\n")[0]); }
+  finally { await own.close(); site.close(); }
 }
 
 try {
@@ -111,7 +156,7 @@ try {
     await page.locator(".player-main").click();
     const end = await (await page.waitForFunction(() => ["ended", "failed"].includes(document.documentElement.dataset.player) && document.documentElement.dataset.player, null, { timeout: 150_000 })).jsonValue();
     check("the demo plays to the end on the site", end === "ended", await page.locator(".player-words").innerText());
-    check("the demo sends one packet to the site's own agent, without the name", requests.filter((r) => r.url.endsWith("/api/analyze")).length === sent + 1 && /: 0\.$/.test(await page.locator(".last .card-check").innerText()) && await page.locator(".last .kept li").count() === 4);
+    check("the demo sends one packet to the site's own agent, without the name", requests.filter((r) => r.url.endsWith("/api/analyze")).length === sent + 1 && /: 0\.$/.test(await page.locator(".last .card-check").innerText()) && await page.locator(".last .kept li").count() === 4 && /18 of 38/.test(await page.locator(".last").innerText()));
     const violations = await page.evaluate(() => window.violations);
     check("the demo breaks no policy", !violations.length, violations.join());
     await page.goto(new URL("/icon.svg", page.url()).href);
@@ -119,6 +164,7 @@ try {
     await page.goto(new URL("/", page.url()).href);
     await quiet("demo");
   }
+  for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) await openPdf(name, engine);
   { // a preview, or any other address
     const { page, cdp, authenticatorId, quiet } = await visit(store.env, { site: SITE });
     check("another address: the page names the real one", await page.locator(`main a[href="${SITE}"]`).innerText() === `Open ${new URL(SITE).host}`);

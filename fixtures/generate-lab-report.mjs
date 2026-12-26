@@ -7,7 +7,7 @@ import { LAYOUT_MARK, SYNTHETIC_MARK } from "../core/pdf/layout.js";
 
 const VISITS = ["2026-08-14", "2026-11-18"];
 const TESTS = ["Fasting Glucose", "Fasting Insulin", "HbA1c", "HOMA-IR", "Total Cholesterol", "LDL-C", "HDL-C", "Triglycerides", "ApoB", "Creatinine", "ALT", "AST",
-  "TSH", "Ferritin", "Vitamin D", "Vitamin B12", "Hemoglobin", "Platelets"];
+  "TSH", "Ferritin", "Vitamin D", "Vitamin B12", "Hemoglobin", "Platelets", "Body Weight"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const longDate = (iso) => `${Number(iso.slice(8, 10))} ${MONTHS[iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
 
@@ -52,7 +52,7 @@ export function visitPage({ number, facts, rows, mark = SYNTHETIC_MARK, layout =
 export function sampleVisits(vault) {
   const id = vault.identity;
   return VISITS.map((date, v) => {
-    const at = vault.records.filter((r) => r.kind === "lab" && r.collectedAt.startsWith(date));
+    const at = vault.records.filter((r) => ["lab", "vital"].includes(r.kind) && r.collectedAt.startsWith(date));
     const rows = TESTS.map((name) => { const r = at.find((x) => x.name === name); return [name, String(r.value), r.unit]; });
     // One result that has no number yet, so the app can show what it does with a line it can't read.
     if (v === 1) rows.push(["Homocysteine", "repeat sample requested", ""]);
