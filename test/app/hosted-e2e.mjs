@@ -43,6 +43,7 @@ async function visit(env, { site: builtFor } = {}) {
   const response = await page.goto(`${origin}/?promise=1`);
   await page.waitForSelector("h1");
   if (!builtFor) {
+    await page.getByRole("button", { name: "Use Sample" }).click();
     await act(page, "lock");
     await on(page, "locked");
     await act(page, "unlock");

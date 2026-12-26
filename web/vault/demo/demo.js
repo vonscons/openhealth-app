@@ -5,7 +5,6 @@ import { createPlayer } from "../../player/player.js";
 import appPage from "../index.html";
 import * as motion from "../motion.js";
 import { useRun } from "../saved-run.js";
-import { startEmpty } from "../step-record.js";
 import { openCover } from "./cards.js";
 import { recordOf, removePaper } from "./paper.js";
 import { putStandInsInPlace } from "./stand-ins.js";
@@ -14,7 +13,8 @@ import { patientSteps } from "./steps.js";
 import { SAY } from "./words.js";
 
 const PACE = 1.6, PLAY = "#play";
-const stage = new URLSearchParams(location.search).has("stage"), again = location.hash === PLAY;
+const asked = new URLSearchParams(location.search), stage = asked.has("id") || asked.has("stage"); // ?id: the real Touch ID. ?stage is its first name, still in use
+const again = location.hash === PLAY;
 if (again) history.replaceState(null, "", location.pathname + location.search);
 
 /** The header and the frame come from the app's own page, as it was at build time. So there is no second copy to keep up to date. */
@@ -37,11 +37,17 @@ if (standIns) {
   useAppFrame();
   motion.setPace?.(PACE);
   useRun(recorded, recordOf);
-  startEmpty();
   await import("../app.js");
   const turn = again ? null : openCover(); // before the player, so it hears a click first. Play Again goes straight into the first scene
+  let chosen = false; // the person used a switch: from then on the script leaves the switches alone
+  const joins = (event) => {
+    const row = event.target.closest?.(".sharing li"), own = Boolean(row && event.target.closest("label, [role=switch]") && !row.querySelector("[role=switch]").disabled);
+    if (own && event.type === "click") chosen = true; // a press alone changes nothing yet
+    return own;
+  };
   createPlayer({
-    steps: patientSteps({ stage, sent: standIns.sent, begin: () => turn?.() }), autoplay: again, takenWords: SAY.taken,
+    joins, joinWords: SAY.yours,
+    steps: patientSteps({ stage, chosen: () => chosen, sent: standIns.sent, begin: () => turn?.() }), autoplay: again, takenWords: SAY.taken,
     onChange(state) { if (["taken", "failed"].includes(state)) removePaper(); },
     // A fresh page is the only state that is surely clean.
     restart() { history.replaceState(null, "", location.pathname + location.search + PLAY); location.reload(); },

@@ -8,7 +8,8 @@ import saved from "./recorded-run.json";
 import { canonicalBytes } from "../../../core/index.js";
 import { SAY } from "./words.js";
 
-const FOUND = "Glucose", LEFT = "Weight", NAME = sample.identity.fullName.split(" ").at(-1), YEAR = sample.identity.dateOfBirth.slice(0, 4);
+const PARTS = ["Weight", "Ferritin", "Cholesterol", "Glucose"]; // one word from each part, to search for
+const NAME = sample.identity.fullName.split(" ").at(-1), YEAR = sample.identity.dateOfBirth.slice(0, 4);
 const find = (css) => [...document.querySelectorAll(css)].find((n) => n.checkVisibility()) ?? null;
 const action = (name) => `main [data-action="${name}"]`;
 const ready = (name) => { const node = find(action(name)); return node && !node.disabled && node.getAttribute("aria-disabled") !== "true" && !moving() ? node : null; };
@@ -24,8 +25,8 @@ const tryAgain = () => called(/^try again$/i);
 const inCopy = (name) => () => [...document.querySelectorAll(".document.agents h3, .document.agents h4, .document.agents th")].find((n) => n.checkVisibility() && name.test(n.textContent)) ?? null;
 const part = (name) => () => [...document.querySelectorAll("main [role=switch]")].find((n) => name.test(n.labels[0].textContent)) ?? null;
 
-/** `begin()` takes the cover away. `sent()` gives the bytes that left the page. In stage mode a person puts the finger on the real sensor, and may need a second try. */
-export function patientSteps({ stage, sent, begin }) {
+/** `begin()` takes the cover away. `sent()` gives the bytes that left the page. `chosen()`: the person used the switches, so their choice stays. In stage mode a person puts the finger on the real sensor, and may need a second try. */
+export function patientSteps({ stage, sent, begin, chosen }) {
   const approve = (say) => (stage ? { say: SAY.touch, limit: 180_000 } : { say, limit: 20_000 });
   const checked = (reached, what, say) => ({ rest: 0, steps: () => [
     { ...approve(say), until: () => (reached() && !moving()) || (stage && tryAgain()), what, rest: 0 },
@@ -36,8 +37,10 @@ export function patientSteps({ stage, sent, begin }) {
   const count = (word) => placesOf(word, sent() ?? canonicalBytes(saved.packet)).length;
   const proof = () => [
     { say: sent() ? SAY.search : undefined, run: async () => openProof(sent()), rest: 900 },
-    search(undefined, FOUND, 900),
-    { when: () => sent() && !count(LEFT), ...search(SAY.left, LEFT, 1200) },
+    { rest: 0, steps: () => {
+      const found = PARTS.findLast(count), left = sent() && PARTS.find((word) => !count(word)); // the copy decides, not the script
+      return [found && search(undefined, found, 900), left && search(SAY.left.replace("Weight", left), left, 1200)].filter(Boolean);
+    } },
     search(SAY.name, NAME, 1400),
     { when: () => !count(NAME), say: SAY.gone, point: { css: ".proof-count" }, for: 2500, rest: 300 },
   ];
@@ -62,16 +65,16 @@ export function patientSteps({ stage, sent, begin }) {
     checked(() => ready("make-copy"), "the summary to open", SAY.check),
 
     { say: "", rest: 500 },
-    { say: SAY.choose, point: { css: ".sharing ul" }, for: 2000, rest: 200 },
-    { scroll: inCopy(/^Weight/), optional: true, rest: 0 }, // what leaves is in view when it goes
-    { say: SAY.weight, flip: part(/weight/i), to: false, optional: true, rest: 1500 },
-    { scroll: inCopy(/^Other Labs/), optional: true, rest: 200 },
-    { say: SAY.labs, flip: part(/other labs/i), to: false, optional: true, rest: 1600 },
-    { until: () => ready("make-copy"), what: "the copy", rest: 0 },
+    { again: true, when: () => !chosen(), say: SAY.choose, point: { css: ".sharing ul" }, for: 2000, rest: 200 },
+    { when: () => !chosen(), scroll: inCopy(/^Weight/), optional: true, rest: 0 }, // what leaves is in view when it goes
+    { when: () => !chosen(), say: SAY.weight, flip: part(/weight/i), to: false, optional: true, rest: 1500 },
+    { when: () => !chosen(), scroll: inCopy(/^Other Labs/), optional: true, rest: 200 },
+    { when: () => !chosen(), say: SAY.labs, flip: part(/other labs/i), to: false, optional: true, rest: 1600 },
+    { until: () => ready("make-copy") || ready("send"), what: "the copy", rest: 0 }, // a click that changed nothing leaves a finished copy as it is
     { say: SAY.noName, point: { css: ".document.agents .patient" }, for: 2600, rest: 300 },
     { when: wide, say: SAY.noDates, point: { css: ".document.agents thead" }, for: 1600, rest: 300 }, // on a phone they are under the fold
 
-    { say: "", press: { css: action("make-copy") }, rest: 0 },
+    { when: () => !ready("send"), say: "", press: { css: action("make-copy") }, rest: 0 },
     checked(() => ready("send") || recording(), "the copy", ""),
     { when: () => ready("send"), rest: 0, steps: () => [
       { say: SAY.notSent, point: { css: "#session p" }, for: 1900, rest: 400 },

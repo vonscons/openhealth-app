@@ -10,7 +10,7 @@ export const AGENT_DOES = `Our ${AGENT} reads your copy and writes a short repor
 export const WORDS = {
   start: "Your Summary", choose: "Copy for AI", ready: "Copy Ready", waiting: "Waiting for Report", report: "Your Report", stopped: "Stopped",
   noReport: "No Report", unconfirmed: "Stop Not Confirmed",
-  openFile: "Open File", lock: "Lock", unlock: "Unlock", make: "Make Copy", send: "Send", receiver: AGENT, receiverDoes: AGENT_DOES, saveFile: "Save File", saveFileFor: "For your own AI",
+  openFile: "Open File", openPdf: "Open PDF", openLocked: "Open Locked File", lock: "Lock", unlock: "Unlock", make: "Make Copy", send: "Send", receiver: AGENT, receiverDoes: AGENT_DOES, saveFile: "Save File", saveFileFor: "For your own AI",
   saveReport: "Save Report", stop: "Stop", done: "Done", again: "Try Again", recorded: "Open Recorded Run", closeRecorded: "Close Recorded Run",
   confirm: "Confirm on This Device...",
 

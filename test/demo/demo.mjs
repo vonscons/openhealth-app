@@ -68,7 +68,7 @@ async function scene(name, browserName, run, { up = true, delay = 7000, stage = 
     });
     await context.addInitScript(watchCopy, PERSONAL);
     if (init) await context.addInitScript(init);
-    await page.goto(`${home}demo/${stage ? "?stage" : ""}`);
+    await page.goto(`${home}demo/${stage ? `?${stage}` : ""}`);
     const tools = {
       page, state, problems, asked, passkeys, home,
       check: (what, ok, detail) => check(`${title}: ${what}`, ok, typeof detail === "string" ? detail : JSON.stringify(detail)),
@@ -217,17 +217,52 @@ for (const engine of ["chromium", "webkit"]) {
     await untouched();
   }, { init: blocked(what) }));
 }
-scenes.push(() => scene("take over the paper", "chromium", async ({ page, play, says, check }) => {
+for (const [engine, early] of [["chromium", false], ["chromium", "button"], ["webkit", "button"], ["chromium", "direct"]]) scenes.push(() => scene(`take over the paper${early ? `, before the script opens it, ${early}` : ""}`, engine, async ({ page, play, says, check }) => {
   await play();
-  await says(SAY.paper);
-  await page.getByRole("button", { name: "Take Over" }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.player === "taken");
-  check("the paper goes, and nothing was opened", await page.locator(".paper").count() === 0 && await page.locator("main [data-state=empty]").count() === 1);
+  await (early ? page.waitForFunction(() => window.answering) : says(SAY.paper));
+  if (early !== "direct") await page.getByRole("button", { name: "Take Over" }).click();
+  if (early !== "direct") await page.waitForFunction(() => document.documentElement.dataset.player === "taken"); // or the first click on Open PDF does both
+  if (early !== "direct") check("the paper goes, and nothing was opened", await page.locator(".paper").count() === 0 && await page.locator("main [data-state=empty]").count() === 1);
   const chooser = page.waitForEvent("filechooser", { timeout: 5000 });
   await page.locator("main [data-action=open-file]").click();
   await (await chooser).setFiles({ name: "report.pdf", mimeType: "application/pdf", buffer: PDF });
   await page.waitForSelector(".read-line");
   check("then the person's own click opens the computer's file window, and the PDF is read", await page.locator(".read-line").innerText() === READ);
+}, { init: () => { const real = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (kind, ...rest) { if (kind === "click" && this.id === "file") window.answering = true; return real.call(this, kind, ...rest); }; } }));
+const flip = (page, name, touch) => page.locator(".sharing label", { hasText: name }).first()[touch ? "tap" : "click"]();
+const playing = (page) => page.evaluate(() => document.documentElement.dataset.player);
+for (const [name, engine, when, more] of [["own choice", "chromium", "choose"], ["own choice", "webkit", "choose"], ["own choice, after the script chose", "chromium", "noName"], ["own choice, with the copy made", "chromium", "notSent"], ["own choice on a phone", "chromium", "choose", { viewport: { width: 402, height: 700 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }]]) scenes.push(() => scene(name, engine, async ({ page, state, problems, play, says, ends, caption, check, copyIsClean }) => {
+  await play();
+  await says(SAY[when]);
+  const own = () => page.evaluate(() => [...document.querySelectorAll("main [role=switch]")].map((n) => n.checked).join());
+  await flip(page, "Glucose and Insulin", more);
+  check("a switch pauses the demo and says how to go on", await playing(page) === "paused" && await caption() === SAY.yours, [await playing(page), await caption()]);
+  if (when !== "choose") await flip(page, "Weight", more); // first: the app keeps the last part on
+  await flip(page, "Cholesterol and Lipids", more);
+  const wanted = await own();
+  await page.waitForTimeout(1500);
+  check("it waits for the person", await playing(page) === "paused" && await own() === wanted);
+  await page.locator(".player-main").click();
+  await page.waitForFunction(() => document.querySelector("dialog.proof"), null, { timeout: 60_000 });
+  const packet = Buffer.from(state.received[0] ?? []).toString();
+  check("exactly this choice was sent", wanted === (when !== "choose" ? "false,false,true,false" : "false,false,true,true") && !/glucose|cholesterol/i.test(packet) && /weight/i.test(packet) && /ferritin/i.test(packet) === (when === "choose"), wanted);
+  await says(SAY.left.replace("Weight", when !== "choose" ? "Ferritin" : "Cholesterol"));
+  check("it plays to the end", await ends() === "ended", await caption());
+  const last = await page.evaluate(() => ["got", "kept"].map((k) => [...document.querySelectorAll(`.last .${k} li`)].map((n) => n.innerText).join()));
+  check("the last picture shows this choice", last[0] === (when !== "choose" ? "Weight" : "Weight,Other Labs") && last[1].startsWith("Glucose and Insulin,Cholesterol and Lipids"), last);
+  check("no error", !problems.length, problems);
+  await copyIsClean();
+}, more));
+scenes.push(() => scene("own choice, a click that changes nothing", "chromium", async ({ page, state, play, says, ends, caption, check }) => {
+  await play();
+  await says(SAY.choose);
+  for (const name of ["Glucose and Insulin", "Weight", "Other Labs"]) await flip(page, name);
+  await page.locator(".player-main").click();
+  await says(SAY.notSent);
+  await flip(page, "Cholesterol and Lipids"); // the last part stays on
+  check("it pauses, and the finished copy stays", await playing(page) === "paused" && await page.locator("main [data-action=send]").count() === 1);
+  await page.locator(".player-main").click();
+  check("it plays to the end, and the copy goes out once", await ends() === "ended" && state.received.length === 1, await caption());
 }));
 scenes.push(() => scene("reduced motion", "chromium", async (t) => {
   await t.play();
@@ -261,7 +296,7 @@ scenes.push(() => scene("slow agent", "chromium", async ({ page, state, play, sa
   check("the packet was sent, stopped and searched", state.received.length === 1 && state.revoked.length === 1 && !(await page.locator(".last").innerText()).includes("Recorded"));
   check("the last picture doesn't claim that an agent read it", (await page.locator(".last h2").innerText()).replace(/\s+/g, " ") === `${LAST.did.none} ${LAST.neverSent}`);
 }, { delay: 100_000 }));
-scenes.push(() => scene("stage", "chromium", async ({ page, passkeys, play, ends, caption, check, untouched }) => {
+for (const link of ["id", "stage"]) scenes.push(() => scene(`stage, ?${link}`, "chromium", async ({ page, passkeys, play, ends, caption, check, untouched }) => {
   await play();
   check("it waits for the real sensor and goes on", await ends() === "ended", await caption());
   check("no stand-in appears", !await page.evaluate(() => window.sawStandIn));
@@ -275,7 +310,7 @@ scenes.push(() => scene("stage", "chromium", async ({ page, passkeys, play, ends
   const key = await page.evaluate(() => localStorage.getItem("openhealth-demo-device"));
   check("only its ID and public key are kept", Object.keys(JSON.parse(key)).sort().join() === "alg,id,prf,publicKey");
   await untouched({ "openhealth-demo-device": key });
-}, { stage: true, passkey: true, init: () => new MutationObserver(() => { if (document.querySelector(".demo-approval")) window.sawStandIn = true; }).observe(document, { childList: true, subtree: true }) }));
+}, { stage: link, passkey: true, init: () => new MutationObserver(() => { if (document.querySelector(".demo-approval")) window.sawStandIn = true; }).observe(document, { childList: true, subtree: true }) }));
 
 if (!only) {
   const normal = app.built["app.js"], words = ["Demo approval", "demo-approval", "openhealth-demo-device", "softwareKeys", "player-bar", "placesOf", "card-words", "page 1 of 2"];

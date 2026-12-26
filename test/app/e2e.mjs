@@ -87,7 +87,7 @@ async function addDevice(page, device) {
     protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: device === "prf" } });
   return (method, params = {}) => cdp.send(`WebAuthn.${method}`, { authenticatorId, ...params });
 }
-async function open({ width = 1440, height = 900, init, initArg, device = "prf", at = APP, ...rest } = {}) {
+async function open({ width = 1440, height = 900, init, initArg, device = "prf", at = APP, empty = false, ...rest } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"], ...rest });
   if (init) await context.addInitScript(init, initArg);
   await context.addInitScript(() => {
@@ -105,7 +105,8 @@ async function open({ width = 1440, height = 900, init, initArg, device = "prf",
   page.on("dialog", (d) => { page.warned = d.type(); d.accept(); });
   page.device = await addDevice(page, device);
   await page.goto(at);
-  await page.waitForSelector("h1");
+  await page.waitForSelector("main h1");
+  if (!empty && await page.locator("main [data-state=empty]").count()) await press(page, "Use Sample"); // most checks start from the sample
   return page;
 }
 const press = (page, name) => page.getByRole("button", { name, exact: true }).first().click();
@@ -291,6 +292,21 @@ async function stubbed() {
     await page.waitForSelector("[data-notice=fail]");
     check("damaged file: words, and the open record stays", await shows(page, "This file was changed. Open another one.") && await page.locator("[data-state=open]").count() === 1);
     await inspect(page, "damaged-file");
+    await page.context().close();
+  }
+
+  { // the first visit: an empty page that asks for a PDF, and nothing loaded that the person didn't open
+    const page = await open({ empty: true });
+    check("first visit: empty, with one main button for the PDF", await page.locator("main [data-state=empty]").count() === 1 && await page.locator("main .document").count() === 0 && await page.locator("main [data-action=open-file]").innerText() === WORDS.openPdf);
+    check("first visit: the sample PDF comes first among the links", (await page.locator("main .links button").allInnerTexts()).join() === ["Get Sample PDF", WORDS.openLocked, "Use Sample"].join());
+    const window = page.waitForEvent("filechooser", { timeout: 5000 });
+    await act(page, "open-file");
+    await (await window).setFiles(new URL("../../fixtures/OH-SUBJ-002-lab-report.pdf", import.meta.url).pathname);
+    await on(page, "plain");
+    await act(page, "lock");
+    await on(page, "locked");
+    check("first visit: the PDF is read, then locked", await shows(page, WORDS.read(38, 1)));
+    await inspect(page, "first-visit");
     await page.context().close();
   }
 

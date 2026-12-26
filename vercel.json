@@ -9,6 +9,7 @@
     "api/health.js": { "maxDuration": 15 },
     "api/revoke.js": { "maxDuration": 15 }
   },
+  "redirects": [{ "source": "/slides", "destination": "https://byjed.com/openhealth", "permanent": false }],
   "headers": [
     {
       "source": "/(.*)",

@@ -25,6 +25,8 @@
 //
 // Options: restart() for Play Again (default: reload the page), autoplay, rest (ms after each step, default 1000),
 //   takenWords (what the bar says after Take Over),
+//   joins(event): true for a person's click or key that belongs to the story. It pauses the play instead of ending it, the bar says joinWords,
+//   and Resume goes back to the last step with `again: true`, so give the steps a `when` that looks at what the person chose,
 //   pace (1; 1.5 makes the pointer and the rests half as slow again), onChange(state).
 // Returns {state, play, pause, takeOver, done}. `done` resolves to "ended", "taken" or "failed".
 // <html data-player> holds the state too: idle, playing, paused, ended, taken or failed.
@@ -43,7 +45,7 @@ const ICONS = {
   pause: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z",
 };
 const AIMED = ["press", "point", "flip", "type", "pick", "scroll"]; // the kinds that need an element
-const STOPPED = Symbol("stopped");
+const STOPPED = Symbol("stopped"), AGAIN = Symbol("this step again");
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const between = (low, high) => low + Math.random() * (high - low);
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -95,8 +97,8 @@ const isOn = (node) => node.checked ?? (node.getAttribute("aria-checked") ?? nod
 
 // ------------------------------------------------------------------ the player
 
-export function createPlayer({ steps, restart = () => location.reload(), autoplay = false, rest = REST_MS, pace = 1, takenWords = "It's yours now", onChange = () => {} }) {
-  let state = "idle", single = false, skip = false, motion = null, at = null, done = 0, touched = false, tabbed = false, acting = false, resting = null, finished;
+export function createPlayer({ steps, restart = () => location.reload(), autoplay = false, rest = REST_MS, pace = 1, takenWords = "It's yours now", joins = () => false, joinWords = "Your choice", onChange = () => {} }) {
+  let state = "idle", single = false, skip = false, motion = null, at = null, done = 0, touched = false, tabbed = false, acting = false, joined = false, resting = null, finished;
   const over = new Promise((resolve) => { finished = resolve; });
 
   const main = make("button", "player-main"), take = make("button", "player-take", "Take Over"), words = make("p", "player-words"), line = make("span", "player-line");
@@ -142,6 +144,7 @@ export function createPlayer({ steps, restart = () => location.reload(), autopla
     const passed = performance.now() - before;
     while (state === "paused" && !single) await new Promise(requestAnimationFrame);
     if (!["playing", "paused"].includes(state)) throw STOPPED;
+    if (joined) { joined = false; throw AGAIN; }
     if (resting !== null && (resting += Math.min(passed, 100)) > 900 * pace) { pointer.classList.remove("shown"); resting = null; } // off the page until it is needed again
     return Math.min(passed, 100); // a hidden tab or a busy moment doesn't use up a limit
   }
@@ -326,18 +329,31 @@ export function createPlayer({ steps, restart = () => location.reload(), autopla
     async steps(step) { await playAll(step.steps()); },
   };
 
+  /** After a person joined in, the play goes back to the last step marked `again` (or on to the first one, if the person was faster), because what came after it may no longer be true. */
   async function playAll(list, top = false) {
-    for (const step of list) {
-      single = skip = false;
-      if (step.when && !step.when()) continue;
-      const kind = Object.keys(acts).find((name) => name in step);
-      if (step.optional && AIMED.includes(kind) && !look(step[kind])) continue;
-      await beat();
-      if (step.say !== undefined) words.textContent = step.say;
-      if (kind) await acts[kind](step);
-      if (top) line.style.transform = `scaleX(${clamp(++done / list.length, 0, 1)})`;
-      await sleep((step.rest ?? (kind === "steps" ? 0 : rest)) * pace);
+    for (let i = 0; i < list.length; i++) {
+      if (top) done = i;
+      try { await playStep(list[i], top && list.length); }
+      catch (e) {
+        if (e !== AGAIN || !top) throw e;
+        const before = list.findLastIndex((step, k) => k <= i && step.again), next = before < 0 ? list.findIndex((step) => step.again) : before;
+        mark(null);
+        pointer.classList.remove("shown");
+        hand.style.transform = words.textContent = "";
+        i = (next < 0 ? i : next) - 1;
+      }
     }
+  }
+  async function playStep(step, top) {
+    single = skip = false;
+    if (step.when && !step.when()) return;
+    const kind = Object.keys(acts).find((name) => name in step);
+    if (step.optional && AIMED.includes(kind) && !look(step[kind])) return;
+    await beat();
+    if (step.say !== undefined) words.textContent = step.say;
+    if (kind) await acts[kind](step);
+    if (top) line.style.transform = `scaleX(${clamp(++done / top, 0, 1)})`;
+    await sleep((step.rest ?? (kind === "steps" ? 0 : rest)) * pace);
   }
   function close(next, message) {
     motion?.cancel();
@@ -367,6 +383,14 @@ export function createPlayer({ steps, restart = () => location.reload(), autopla
 
   // ------------------------------------------------------------------ the person
 
+  /** The person does a part of the story. True if the play waits for them now. */
+  function join(event) {
+    if (!live() || !joins(event)) return false;
+    joined = true;
+    if (state === "playing") set("paused");
+    words.textContent = joinWords;
+    return true;
+  }
   const live = () => ["playing", "paused"].includes(state);
   const ours = (event) => event.composedPath().includes(layer);
   /** A person's own events are trusted, the player's clicks aren't. */
@@ -375,7 +399,7 @@ export function createPlayer({ steps, restart = () => location.reload(), autopla
     if (ours(event)) { if (event.type !== "click" && event.type !== "input") event.stopImmediatePropagation(); return; } // a press on the controls isn't a press on the page
     if (event.type === "pointerdown" && event.pointerType === "touch") return; // it may be the start of a scroll
     if (state === "idle") touched = true;
-    takeOver();
+    if (!join(event)) takeOver();
   }
   let swallowed = null;
   function key(event) {
@@ -398,7 +422,7 @@ export function createPlayer({ steps, restart = () => location.reload(), autopla
     if (inside) return event.stopImmediatePropagation();
     if (state === "idle" && control) touched = true;
     if (/^Arrow/.test(code) && !control) return; // scrolling
-    takeOver();
+    if (!join(event)) takeOver();
   }
   // Some browsers press a focused button on keyup, even after keydown was stopped.
   const keyUp = (event) => { if (event.code === swallowed) { event.preventDefault(); event.stopImmediatePropagation(); swallowed = null; } };

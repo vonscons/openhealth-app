@@ -15,7 +15,8 @@ export const SAY = {
   left: "Weight is not in it", // a result: it plays only when the count is 0, as the step already checks
   name: "The app searches for your family name", gone: "It is not in the copy", year: "The app searches for your birth year",
   waits: "The report is not here yet", away: "The agent is not available", recorded: "This report was recorded earlier",
-  report: "Your report is here", payoff: "Written from the parts you chose", again: "Your summary is locked again",
+  report: "Your report is here", yours: "Your choice. Resume when you are ready",
+  payoff: "Written from the parts you chose", again: "Your summary is locked again",
   taken: "This is still the demo. The patient is invented.",
 };
 export const PROOF = { live: "What Was Sent", recorded: "What Was Sent, Recorded Run", matches: (n) => `${n} ${n === 1 ? "match" : "matches"}` };

@@ -12,13 +12,10 @@ import { announce, button, confirmDialog, disclosure, download, el, focusMain, i
 import { WORDS } from "./words.js";
 
 export const sampleChoice = () => ({ kind: "plain", name: "Sample record", vault: sample });
-let offer = sampleChoice;
-/** The demo begins before there is any record. */
-export const startEmpty = () => { offer = () => null; };
-/** What step 1 offers first: the sealed record in this browser, or else the sample. */
+/** What step 1 offers first: the sealed record in this browser, or else an empty page that asks for a PDF. */
 export async function firstChoice() {
   const bytes = loadSealed();
-  return bytes ? sealedChoice("Your locked record", bytes, true) : offer();
+  return bytes ? sealedChoice("Your locked record", bytes, true) : null;
 }
 /** `box` is the encrypted password this browser holds for the file, or null when only the patient has it. */
 async function sealedChoice(name, bytes, stored = false) {
@@ -66,8 +63,8 @@ export function recordStep(app) {
   if (app.vault) return unlockedView(app);
   const { choice } = app;
   const seal = choice?.kind === "plain";
-  if (!choice) return [stage("empty", WORDS.start, el("div", { className: "no-page" }), [reloadNotice(app), app.wrongAddress && addressNotice(app), app.fileError && notice("fail", FILE_ERRORS[app.fileError]), el("div", { className: "links" }, sampleButton(app), samplePdfButton()), el("div", { hidden: true }, fileInput(app))],
-    mainButton({ action: "open-file", text: WORDS.openFile, run: () => document.getElementById("file").click() }))];
+  if (!choice) return [stage("empty", WORDS.start, el("div", { className: "no-page" }), [reloadNotice(app), app.wrongAddress && addressNotice(app), app.fileError && notice("fail", FILE_ERRORS[app.fileError]), el("div", { className: "links" }, samplePdfButton(), button(WORDS.openLocked, openWindow, "link"), sampleButton(app)), el("div", { hidden: true }, fileInput(app))],
+    mainButton({ action: "open-file", text: WORDS.openPdf, run: openWindow }))];
   app.page = documentPage({ title: WORDS.yours, ...(seal ? { content: yourDocument(choice.vault) } : { bytes: squaresFrom(choice.bytes) }) });
   const device = usesDevice(app, choice), form = (device ? deviceForm : passphraseForm)(app, choice);
   return [stage(seal ? "plain" : "locked", WORDS.start, app.page.node, [
@@ -118,9 +115,9 @@ async function mayReplace(choice) {
 function moreFiles(app) {
   const { choice } = app;
   return [
+    samplePdfButton(),
     choice?.kind !== "plain" && !app.fileError && choice && !choice.stored && sampleButton(app),
     choice?.kind === "plain" && choice.vault !== sample && sampleButton(app),
-    samplePdfButton(),
     choice?.kind === "sealed" && choice.stored && button(choice.box ? "Delete Locked Record" : "Forgot Passphrase", () => forget(app), "link"),
   ];
 }
@@ -195,7 +192,8 @@ const sampleButton = (app, kind = "link") => button("Use Sample", () => app.choo
 
 const samplePdfButton = () => named("sample-pdf", button("Get Sample PDF", () => download("sample-lab-report.pdf", [samplePdf], "application/pdf"), "link"));
 
-const fileInput = (app) => el("input", { type: "file", id: "file", className: "file-input", accept: ".json,.pqe,.pdf", "aria-label": WORDS.openFile, onchange: (e) => pick(app, e.target.files[0]) });
+const openWindow = () => document.getElementById("file").click();
+const fileInput = (app) => el("input", { type: "file", id: "file", className: "file-input", accept: ".pdf,.pqe,.json", "aria-label": WORDS.openFile, onchange: (e) => pick(app, e.target.files[0]) });
 const filePicker = (app) => el("span", { className: "file" }, fileInput(app), el("label", { for: "file", className: "button link", "data-action": "open-file" }, WORDS.openFile));
 
 async function pick(app, file) {

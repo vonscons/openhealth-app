@@ -22,7 +22,7 @@ npm run agent    # first terminal: the Report Agent, on this computer
 npm run app      # second terminal: open http://localhost:5174
 ```
 
-Lock the sample summary, or open our sample lab report as a PDF first: More, Get Sample PDF, then Open File. Unlock it, choose the parts, check the copy, send it, read the report, stop the agent's access. Fixed rules write the report. Only if the `claude` command is installed on your computer does an online AI model write it, and then values from the copy go to that model.
+Get the sample lab report with Get Sample PDF, open it with Open PDF, and lock it. Unlock it, choose the parts, check the copy, send it, read the report, stop the agent's access. Fixed rules write the report. Only if the `claude` command is installed on your computer does an online AI model write it, and then values from the copy go to that model.
 
 **The checks:**
 

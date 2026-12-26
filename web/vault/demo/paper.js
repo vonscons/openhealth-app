@@ -34,14 +34,16 @@ function drawn(content) {
 }
 const pagesOf = (bytes) => [...new TextDecoder("latin1").decode(bytes).matchAll(/\nstream\n([^]*?)\nendstream/g)].map(([, content]) => drawn(content));
 
-let paper = null;
-export function removePaper() { paper?.remove(); paper = null; }
+let paper = null, answer = null;
+/** Also gives the file window back: a person who takes over before the script pressed gets the real one. */
+export function removePaper() { paper?.remove(); paper = null; answer?.abort(); answer = null; }
 const move = async (node, frames, options) => { if (!reduced()) await node.animate(frames, { fill: "both", ...options }).finished.catch(() => {}); };
 
 /** The app's button asks the browser for a file. Here the demo answers instead of the computer's own window, once. */
 export function answerFileWindow() {
-  const field = document.getElementById("file");
-  field.addEventListener("click", (event) => event.preventDefault(), { once: true });
+  answer?.abort();
+  answer = new AbortController();
+  document.getElementById("file").addEventListener("click", (event) => event.preventDefault(), { once: true, signal: answer.signal });
 }
 /** The report comes in and lies on the empty page. */
 export async function showPaper() {

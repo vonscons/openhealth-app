@@ -1,7 +1,7 @@
 // What the demo puts in place of the browser's own services, before the app loads. This file is only in the demo bundle.
 //   storage    in memory, so nothing a visitor has stored is read, changed or deleted
 //   passkeys   a software key that answers like a device. The app still checks every answer itself. It shows "Demo approval" each time.
-//   ?stage     the real passkey service instead, limited to one demo passkey that is used again at every rehearsal
+//   ?id        the real passkey service instead, limited to one demo passkey that is used again at every rehearsal
 import { approval } from "./approval.js";
 
 const APP_DEVICE = "openhealth-device"; // where the app keeps its passkey's ID and public key
