@@ -1,18 +1,35 @@
 # OpenHealth
 
-**You choose which health data an AI agent gets.** OpenHealth runs in your own browser, between your health summary and any AI. It opens only its own invented test data for now.
+**Your health data. You choose what AI sees.**
 
-It locks a record in the browser, builds a copy from the parts you choose, without name, birth date or real dates, and shows that copy before anything is sent. OpenHealth itself needs no agent and no AI. To show the whole way, this repository includes one **Report Agent**. It reads the copy and writes a short report. For your own AI, use Save File.
+Ask an AI about your lab results without sharing the whole report. You choose the parts, and you see the copy before you send it.
 
-**The Kleros part is separate from the app.** Two contracts describe a deposit behind an agent's promise and a bond against leaking the copy, with Kleros as the court. The first one is on Gnosis at `0xc975481E7D51c400f85644385A4c655733197084`, with one real case: Kleros dispute 1161, opened on 26 December 2026. The second has only run on a local copy of Gnosis. The app doesn't use them yet, and the page that signs them isn't in this repository.
+- **[Live demo](https://myopenhealth.vercel.app/demo/)**: 90 seconds, no login, no wallet
+- **[The app](https://myopenhealth.vercel.app)**: use Get Sample PDF, then Open PDF
+- **[Slides](https://byjed.com/openhealth)**
+- **[The court case](https://klerosboard.com/100/cases/1161)**: Kleros dispute 1161, ruled and paid
+
+Built at ETHChiangmai & Longevity Hackathon 2026. Tracks: Privacy & Data Sovereignty, and Kleros.
+
+> Hackathon prototype. Invented patient and data. Not audited. Not medical advice.
+
+## What it does
+
+It locks a record in the browser, builds a copy from the parts you choose, without name, birth date or calendar dates, and shows that copy before anything is sent. OpenHealth itself needs no agent and no AI. To show the whole way, this repository includes one **Report Agent**. It reads the copy and writes a short report. For your own AI, use Save File.
+
+**The Kleros part is separate from the app.** Two contracts describe a deposit behind an agent's promise and a bond against leaking the copy, with Kleros as the court. The first one is on Gnosis at `0xc975481E7D51c400f85644385A4c655733197084`, with one real case: Kleros dispute 1161. On 26 December 2026 one juror in the Kleros AI court (court 21) ruled "promise kept", and the contract paid the agent 4 xDAI. Both wallets were ours, and we wrote the arguments of both sides. The second has only run on a local copy of Gnosis. The app doesn't use them yet, and the page that signs them isn't in this repository.
 
 [How it works and how we check it](docs/how-it-works.md)
 
-Built for the ETH Chiang Mai competition, December 2026.
+## See the data as JSON
 
-> Hackathon prototype. Synthetic data only. Not audited. Not medical advice.
+- [The whole record](fixtures/OH-SUBJ-002.json) of the invented patient, with name and birth date
+- [The copy that was sent](web/vault/demo/recorded-run.json), under `packet`: 18 values, day numbers, no name
+- [What went to the agent and back](evidence/case-1/wire.jsonl) in the court case, and [what the AI model got](evidence/case-1/chat.jsonl)
 
-## Try it
+In the app: Details, then Exact Data.
+
+## Run it yourself
 
 You need Node.js 22 or newer.
 
@@ -22,7 +39,7 @@ npm run agent    # first terminal: the Report Agent, on this computer
 npm run app      # second terminal: open http://localhost:5174
 ```
 
-Get the sample lab report with Get Sample PDF, open it with Open PDF, and lock it. Unlock it, choose the parts, check the copy, send it, read the report, stop the agent's access. Fixed rules write the report. Only if the `claude` command is installed on your computer does an online AI model write it, and then values from the copy go to that model.
+Get the sample lab report with Get Sample PDF, open it with Open PDF, and lock it. Unlock it, choose the parts, check the copy, send it, read the report, stop the agent's access. Fixed rules write the report. If the `claude` command is installed on your computer, an online AI model from Anthropic writes it instead, and values from the copy go to that model.
 
 **The checks:**
 
@@ -41,10 +58,10 @@ npx playwright install chromium && npm run test:hosted    # the hosted build in 
 | The record is encrypted in the browser, and the password can be locked with a passkey | The patient and every health value |
 | Each copy that goes to an agent needs an approval by the device's passkey | Money in the contract tests: test xDAI |
 | Names, IDs and dates are left out, and the exact bytes are searched for them before sending | Kleros rulings in the contract tests: the tests play the court |
-| The report is refused if a number or a source doesn't match the copy | The dispute in case 1: both wallets are ours, and we wrote the arguments of both sides |
+| The report is refused if a number or a source doesn't match the copy | The disagreement in case 1: we staged it. Both wallets are ours, and we wrote the arguments of both sides |
 | After Stop the Report Agent refuses that session | |
 | 12 of the 79 contract tests run against the real Kleros contract, copied from Gnosis | |
-| Case 1 on Gnosis: real xDAI, a real Kleros dispute and a juror drawn by Kleros | |
+| Case 1 on Gnosis: real xDAI, a real Kleros dispute, a juror drawn by Kleros, a final ruling and a payout | |
 
 ## What it can't do
 
@@ -72,3 +89,21 @@ npx playwright install chromium && npm run test:hosted    # the hosted build in 
 - `contracts/`, `test/`: `HealthPromise.sol`, `OpenHealthLeakageCourt.sol` and their tests
 - `web/hosted.js`: where the hosted app starts
 - `evidence/case-1/`: the files of the rehearsal run, and what they don't prove
+
+## Before the event, and at the event
+
+- **Before:** the idea, research and design notes.
+- **Built at the event:** the app, the demo, the Report Agent and the contracts. First commit: 26 December 2026, 12:18 in Chiang Mai. AI coding tools helped.
+- **New value:** an AI gets a chosen part of a lab report, and a court can settle an agent's promise.
+
+## Made by others
+
+Kleros (the court, and its workshop prompt for a first contract), Gnosis, Vercel, Anthropic Claude, PDF.js, noble post-quantum, viem, Foundry, Playwright, and the fonts Plus Jakarta Sans and IBM Plex. All packages are listed in `package.json`.
+
+## Team
+
+A medical doctor who works on behaviour change, and a technology lead with long experience in health records.
+
+## Licence
+
+Not chosen yet. You can read and run the code to review it. Ask us before you reuse it.
