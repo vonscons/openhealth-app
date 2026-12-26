@@ -953,6 +953,30 @@ async function documents() {
     await page.context().close();
   }
 
+  { // the app on an iPhone's home screen: a file goes to the share sheet, and a closed sheet saved nothing
+    const page = await open({ width: 402, height: 874, hasTouch: true, isMobile: true, init: () => {
+      window.shared = []; window.closes = true;
+      Object.defineProperty(navigator, "standalone", { value: true });
+      Object.defineProperty(navigator, "canShare", { value: () => true });
+      Object.defineProperty(navigator, "share", { value: async ({ files }) => { if (window.closes) throw new DOMException("closed", "AbortError"); window.shared.push(files[0].name); } });
+    } });
+    await stub(page); await seal(page); await send(page); await on(page, REPORT);
+    const warns = () => page.evaluate(() => { const e = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+    await act(page, "save-report"); await sleep(200);
+    check("home screen: a report whose share sheet was closed still asks before leaving", await warns());
+    await page.evaluate(() => { window.closes = false; }); await act(page, "save-report"); await sleep(200);
+    check("home screen: a report that was handed over doesn't ask", !await warns() && (await page.evaluate(() => window.shared.splice(0).join())).startsWith("openhealth-report-"));
+    await page.evaluate(() => { window.closes = true; });
+    await stopAccess(page); await on(page, "stopped");
+    const offer = page.locator(".recovery [data-action=save-recovery]"), heard = () => page.locator("#live").textContent();
+    await offer.click(); await sleep(300);
+    check("home screen: a closed share sheet doesn't count as saved, the password stays on offer", await offer.count() === 1 && !(await heard()).includes("Download started") && await page.evaluate(() => window.shared.length) === 0, await heard());
+    await page.evaluate(() => { window.closes = false; });
+    await offer.click(); await sleep(300);
+    check("home screen: once the file is handed over, the offer goes", await offer.count() === 0 && (await heard()).includes("Download started") && /^openhealth-recovery.*\.txt$/.test(await page.evaluate(() => window.shared.join())), await page.evaluate(() => window.shared.join()));
+    await page.context().close();
+  }
+
   { // only "Everything Else": nothing is chosen at first
     const page = await open(), s = await stub(page), only = structuredClone(fixture);
     only.records = [{ ...fixture.records[0], name: "Rare Marker" }];

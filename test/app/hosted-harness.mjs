@@ -51,7 +51,7 @@ export async function fakeClaude() {
   return { state, url: await listen(server), close: () => { server.closeAllConnections(); server.close(); } };
 }
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json" };
 
 /** Serves `out` with the headers of vercel.json and a folder by its index.html, and /api/* through web handlers. `pick(path)` chooses the instance. */
 export async function fakeVercel({ out, pick }) {

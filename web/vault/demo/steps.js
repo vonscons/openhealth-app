@@ -1,5 +1,6 @@
 // The patient demo, step by step. Every step waits for what the app really shows, never only for a time.
 // The app's own buttons tell the story. A caption only adds what they can't say.
+import { INSTALLED } from "../config.js";
 import sample from "../../../fixtures/OH-SUBJ-002.json";
 import { openLast } from "./cards.js";
 import { answerFileWindow, giveFile, settlePaper, showPaper } from "./paper.js";
@@ -27,7 +28,7 @@ const part = (name) => () => [...document.querySelectorAll("main [role=switch]")
 
 /** `begin()` takes the cover away. `sent()` gives the bytes that left the page. `chosen()`: the person used the switches, so their choice stays. In stage mode a person puts the finger on the real sensor, and may need a second try. */
 export function patientSteps({ stage, sent, begin, chosen }) {
-  const approve = (say) => (stage ? { say: SAY.touch, limit: 180_000 } : { say, limit: 20_000 });
+  const approve = (say) => (stage ? { say: SAY.touch, limit: INSTALLED ? 900_000 : 180_000 } : { say, limit: 20_000 });
   const checked = (reached, what, say) => ({ rest: 0, steps: () => [
     { ...approve(say), until: () => (reached() && !moving()) || (stage && tryAgain()), what, rest: 0 },
     { when: () => !reached(), rest: 0, steps: () => [{ press: tryAgain, rest: 0 }, checked(reached, what, say)] },
@@ -61,7 +62,7 @@ export function patientSteps({ stage, sent, begin, chosen }) {
     { say: "", press: { css: action("lock") }, rest: 0 },
     checked(() => ready("unlock"), "the summary to lock"),
     { say: SAY.locked, rest: 2800 },
-    { say: SAY.check, press: { css: action("unlock") }, rest: 0 },
+    { say: stage && INSTALLED ? SAY.touch : SAY.check, press: { css: action("unlock") }, rest: 0 },
     checked(() => ready("make-copy"), "the summary to open", SAY.check),
 
     { say: "", rest: 500 },

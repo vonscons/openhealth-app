@@ -43,9 +43,9 @@ test("the build holds only the public app, and no key", async () => {
   const { sources } = await buildWeb({ out, env: { ANTHROPIC_API_KEY: KEY, KV_REST_API_TOKEN: "store-secret" } });
   const files = (await readdir(out, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(out.length + 1)).sort();
   assert.deepEqual(files, [
-    "demo/index.html", "dist/app.js", "dist/demo/demo.css", "dist/demo/demo.js", "dist/reader.js", "fonts/IBM-Plex-OFL.txt", "fonts/Plus-Jakarta-Sans-OFL.txt", "fonts/ibm-plex-mono-latin-400-normal.woff2",
+    "apple-touch-icon.png", "demo/index.html", "demo/manifest.webmanifest", "dist/app.js", "dist/demo/demo.css", "dist/demo/demo.js", "dist/reader.js", "favicon.ico", "fonts/IBM-Plex-OFL.txt", "fonts/Plus-Jakarta-Sans-OFL.txt", "fonts/ibm-plex-mono-latin-400-normal.woff2",
     "fonts/ibm-plex-sans-latin-400-normal.woff2", "fonts/ibm-plex-sans-latin-500-normal.woff2", "fonts/ibm-plex-sans-latin-600-normal.woff2",
-    "fonts/plus-jakarta-sans-latin-wght-normal.woff2", "icon.svg", "index.html", "style.css"]);
+    "fonts/plus-jakarta-sans-latin-wght-normal.woff2", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon.svg", "index.html", "installed.js", "manifest.webmanifest", "style.css"]);
   // The bundle is made only from the app, the core, the synthetic sample, the lock's cryptography and the PDF reader, which stays out of the page.
   assert.deepEqual(sources.filter((s) => !/^(web\/hosted\.js$|(web\/vault|web\/player|core|fixtures|node_modules\/@noble|node_modules\/pdfjs-dist)\/)/.test(s)), []);
   for (const page of ["dist/app.js", "dist/demo/demo.js"]) assert.ok(!(await readFile(join(out, page), "utf8")).includes("pdfjsWorker"), page);

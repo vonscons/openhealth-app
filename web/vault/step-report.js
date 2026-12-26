@@ -59,7 +59,7 @@ function findingsView(app, run) {
     el("fieldset", { className: "switch" }, el("legend", { className: "hidden" }, "Dates"), option("real", "Real dates"), option("agent", WORDS.sawOption)),
     el("p", { className: "hint" }, "Real dates are added on this device."),
     live && facts([["Sent", session.sentAt ? formatBytes(session.size) : "Not confirmed"], ["Packet fingerprint", run.packetHash, true]]));
-  const save = named("save-report", button(WORDS.saveReport, () => { downloadReport(run); if (live) app.reportDownloaded = true; }, "link"));
+  const save = named("save-report", button(WORDS.saveReport, () => downloadReport(run, () => { if (live && app.session === session) app.reportDownloaded = true; }), "link"));
   return [stage(live ? "report" : "saved-run", WORDS.report, sheet(items, el("p", { className: "closing" }, "Your doctor can tell you what this means.")), [
     !live && notice("wait", `Recorded ${formatDateTime(run.recordedAt)}. Not live.`),
     el("p", { className: "author" }, ...authorOf(run)),

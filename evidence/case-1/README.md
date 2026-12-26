@@ -1,6 +1,8 @@
 # Case 1 evidence
 
-This is the evidence of case 1 in contract `0xc975481E7D51c400f85644385A4c655733197084` on Gnosis, Kleros dispute 1161. Every file here except this one and `signature.json` comes from the one run that followed the hire on 26 December 2026. **All data is synthetic.** OH-SUBJ-002 is not a real person.
+With these files you can check case 1 in contract `0xc975481E7D51c400f85644385A4c655733197084` on Gnosis, Kleros dispute 1161. **All data is synthetic.** OH-SUBJ-002 is not a real person.
+
+The files come from the one run that followed the hire on 26 December 2026. This page and `signature.json` were added after that run.
 
 > Both wallets belong to the same team, which wrote the arguments of both sides.
 
@@ -26,7 +28,7 @@ Then compare with the contract: `packetHash`, `reportHash`, and `receivedAt` in 
 
 ## One value is hidden
 
-- The last leaf of the packet is a canary: 128 random bits. If it turns up elsewhere, the packet got out.
+- The last leaf of the packet is a canary: 128 random bits. If it appears elsewhere, the packet leaked.
 - Publishing it would make it useless, so `publishedCopy` in `wire.jsonl` shows `{"redacted": true, "leafHash": ...}` instead.
 - **You can rebuild the Merkle root** from the published leaves.
 - **You cannot rebuild `packetHash`**, because that covers the hidden value too. Compare three copies instead: the wire log, the receipt and the contract.
@@ -39,9 +41,11 @@ Then compare with the contract: `packetHash`, `reportHash`, and `receivedAt` in 
 - The scan finds identity values the vault knows, written as they are. It does not find misspelled or encoded ones.
 - The report uses the first and last reading of six markers. The code calculated the changes, and the model wrote the sentences.
 - The report check blocks known wording and wrong numbers. It cannot understand every sentence, so read the report.
-- The report format and its rules are in `core/README.md` and `core/report.js`. It is not medical advice.
+- The report format and its rules are in `core/README.md` and `core/report.js`. The report is not medical advice.
 
 ## How such a run is made
+
+Here the command stops at once, because case 1 is already signed. So it can't replace these files by accident.
 
 1. `npm run case -- --prepare` makes the packet, sends nothing and prints its fingerprint.
 2. The patient hires with that fingerprint.

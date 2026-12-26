@@ -1,4 +1,4 @@
-// Builds the patient app for hosting into dist/: the page, its demo at /demo/, their bundles, style, fonts and icon, and nothing else.
+// Builds the patient app for hosting into dist/: the page, its demo at /demo/, their bundles, manifests, style, fonts and icons, and nothing else.
 //   npm run build:web
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -7,6 +7,7 @@ import { build } from "esbuild";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const APP = join(ROOT, "web/vault");
+const ICONS = ["icon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"]; // drawn by scripts/icons.mjs
 /** The main address, set only here. The hosted app starts nowhere else, because a passkey belongs to one address. See docs/deploy-vercel.md. */
 export const SITE = "https://myopenhealth.vercel.app";
 const LOCAL_AGENT = "connect-src http://127.0.0.1:8787;";
@@ -22,7 +23,7 @@ export async function buildWeb({ out = join(ROOT, "dist"), env = process.env, si
     if (page.split(LOCAL_AGENT).length !== 2) throw new Error(`web/vault/${name} no longer has the expected connect-src`);
     await writeFile(join(out, name), pages[name] = page.replace(LOCAL_AGENT, "connect-src 'self';"));
   }
-  for (const file of ["style.css", "icon.svg"]) await cp(join(APP, file), join(out, file));
+  for (const file of ["style.css", "installed.js", ...ICONS, "manifest.webmanifest", "demo/manifest.webmanifest"]) await cp(join(APP, file), join(out, file));
   for (const file of await readdir(join(APP, "fonts"))) if (/\.(woff2|txt)$/.test(file)) await cp(join(APP, "fonts", file), join(out, "fonts", file));
 
   const { metafile } = await build({

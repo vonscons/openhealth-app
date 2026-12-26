@@ -1,5 +1,6 @@
 {
   "name": "openhealth-promise",
+  "description": "You choose which parts of a lab report an AI gets, and see the exact copy before it goes.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
@@ -19,12 +20,13 @@
     "app": "esbuild app=web/vault/app.js demo/demo=web/vault/demo/demo.js reader=core/pdf/worker.js --bundle --loader:.html=text --loader:.pdf=binary --format=esm --outdir=web/vault/dist --servedir=web/vault --serve=127.0.0.1:5174",
     "agent": "node agent/server.mjs",
     "build:web": "node scripts/build-web.mjs",
+    "icons": "node scripts/icons.mjs",
     "case": "node scripts/run-case.mjs",
     "verify": "node scripts/verify-case.mjs",
     "test:core": "node --test test/core/*.test.mjs",
     "test:app": "node --test test/app/*.test.mjs",
     "test:hosted": "node test/app/hosted-e2e.mjs",
-    "test:demo": "node test/player/player.mjs && node test/demo/demo.mjs"
+    "test:demo": "node test/player/player.mjs && node test/demo/demo.mjs && node test/demo/island.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",

@@ -2,18 +2,26 @@
 import "../../player/player.css";
 import "./demo.css";
 import { createPlayer } from "../../player/player.js";
+import { INSTALLED } from "../config.js";
+import { deviceSupport } from "../device.js";
 import appPage from "../index.html";
 import * as motion from "../motion.js";
 import { useRun } from "../saved-run.js";
+import { isAnswer } from "./ask.js";
 import { openCover } from "./cards.js";
 import { recordOf, removePaper } from "./paper.js";
-import { putStandInsInPlace } from "./stand-ins.js";
+import { cannotLock, putStandInsInPlace } from "./stand-ins.js";
 import recorded from "./recorded-run.json";
 import { patientSteps } from "./steps.js";
 import { SAY } from "./words.js";
 
 const PACE = 1.6, PLAY = "#play";
-const asked = new URLSearchParams(location.search), stage = asked.has("id") || asked.has("stage"); // ?id: the real Touch ID. ?stage is its first name, still in use
+const asked = new URLSearchParams(location.search); // ?id: the real Touch ID. ?stage is its first name, still in use
+let stage = asked.has("id") || asked.has("stage");
+if (INSTALLED) { // from the home screen always the real check, unless there is none or the person chose to play without it (?standin)
+  const able = asked.has("standin") || cannotLock() ? null : await deviceSupport();
+  stage = Boolean(able?.verify && able.prf);
+}
 const again = location.hash === PLAY;
 if (again) history.replaceState(null, "", location.pathname + location.search);
 
@@ -38,7 +46,7 @@ if (standIns) {
   motion.setPace?.(PACE);
   useRun(recorded, recordOf);
   await import("../app.js");
-  const turn = again ? null : openCover(); // before the player, so it hears a click first. Play Again goes straight into the first scene
+  const turn = again ? null : openCover({ standIn: INSTALLED && !stage }); // before the player, so it hears a click first. Play Again goes straight into the first scene
   let chosen = false; // the person used a switch: from then on the script leaves the switches alone
   const joins = (event) => {
     const row = event.target.closest?.(".sharing li"), own = Boolean(row && event.target.closest("label, [role=switch]") && !row.querySelector("[role=switch]").disabled);
@@ -46,7 +54,7 @@ if (standIns) {
     return own;
   };
   createPlayer({
-    joins, joinWords: SAY.yours,
+    joins, joinWords: SAY.yours, expects: isAnswer,
     steps: patientSteps({ stage, chosen: () => chosen, sent: standIns.sent, begin: () => turn?.() }), autoplay: again, takenWords: SAY.taken,
     onChange(state) { if (["taken", "failed"].includes(state)) removePaper(); },
     // A fresh page is the only state that is surely clean.

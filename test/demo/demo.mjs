@@ -6,7 +6,7 @@ import axe from "axe-core";
 import { readPdf } from "../../core/pdf/read.js";
 import sample from "../../fixtures/OH-SUBJ-002.json" with { type: "json" };
 import recorded from "../../web/vault/demo/recorded-run.json" with { type: "json" };
-import { BRAND, COVER, LAST, PROOF, SAY } from "../../web/vault/demo/words.js";
+import { ASK, BRAND, COVER, LAST, PROOF, SAY } from "../../web/vault/demo/words.js";
 import { formatDate } from "../../web/vault/airlock-view.js";
 import { WORDS } from "../../web/vault/words.js";
 import { agentStub, launch, route, serve } from "./setup.mjs";
@@ -39,7 +39,7 @@ function watchCopy(personal) {
   requestAnimationFrame(frame);
 }
 
-async function scene(name, browserName, run, { up = true, delay = 7000, stage = false, init, passkey = false, ...rest } = {}) {
+async function scene(name, browserName, run, { up = true, delay = 7000, stage = false, init, passkey = false, hasPrf = true, ...rest } = {}) {
   const title = `${name}${browserName === "webkit" ? " (WebKit)" : ""}`;
   if (only && !title.includes(only)) return;
   const state = { up, delay, received: [], revoked: [] }, agent = await agentStub(state), browser = await launch(browserName, app, agent);
@@ -52,13 +52,16 @@ async function scene(name, browserName, run, { up = true, delay = 7000, stage = 
     // Real storage first, filled from a plain file of the same origin, so no app code has run yet.
     await page.goto(`${home}icon.svg`);
     await page.evaluate(([stored, session]) => { for (const [k, v] of Object.entries(stored)) localStorage.setItem(k, v); for (const [k, v] of Object.entries(session)) sessionStorage.setItem(k, v); }, [STORED, SESSION]);
-    let passkeys = null;
+    let passkeys = null, sensor = null;
     if (passkey) {
       const cdp = await context.newCDPSession(page);
       await cdp.send("WebAuthn.enable");
-      const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } });
+      const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf } });
       const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
       await cdp.send("WebAuthn.addCredential", { authenticatorId, credential: { credentialId: Buffer.from("real-key").toString("base64"), isResidentCredential: true, rpId: "localhost", userHandle: Buffer.from("me").toString("base64"), signCount: 7, privateKey: Buffer.from(await crypto.subtle.exportKey("pkcs8", pair.privateKey)).toString("base64") } });
+      sensor = { // the person has deleted the demo's passkey from the phone
+        forgets: async () => { for (const c of await passkeys()) if (c.credentialId !== Buffer.from("real-key").toString("base64")) await cdp.send("WebAuthn.removeCredential", { authenticatorId, credentialId: c.credentialId }); },
+      };
       passkeys = async () => (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials;
     }
     const before = passkeys && JSON.stringify(await passkeys());
@@ -70,7 +73,7 @@ async function scene(name, browserName, run, { up = true, delay = 7000, stage = 
     if (init) await context.addInitScript(init);
     await page.goto(`${home}demo/${stage ? `?${stage}` : ""}`);
     const tools = {
-      page, state, problems, asked, passkeys, home,
+      page, state, problems, asked, passkeys, sensor, home,
       check: (what, ok, detail) => check(`${title}: ${what}`, ok, typeof detail === "string" ? detail : JSON.stringify(detail)),
       async play() { await page.waitForSelector("[data-player=idle]"); await page.locator(".player-main").click(); },
       caption: () => page.locator(".player-words").innerText(),
@@ -312,6 +315,165 @@ for (const link of ["id", "stage"]) scenes.push(() => scene(`stage, ?${link}`, "
   await untouched({ "openhealth-demo-device": key });
 }, { stage: link, passkey: true, init: () => new MutationObserver(() => { if (document.querySelector(".demo-approval")) window.sawStandIn = true; }).observe(document, { childList: true, subtree: true }) }));
 
+// ------------------------------------------------------------------ opened from the home screen of an iPhone, with the real check
+
+/** Makes Chromium look like the app window of an iPhone 16 Pro and notes every device check. `strict`: a call that isn't made by a person's own press is refused at once, as Safari once did. */
+function likeAPhone(strict) {
+  Object.defineProperty(navigator, "standalone", { value: true });
+  Object.defineProperty(navigator, "vendor", { value: "Apple Computer, Inc." });
+  const calls = window.calls = [];
+  for (const kind of ["create", "get"]) {
+    const real = CredentialsContainer.prototype[kind];
+    CredentialsContainer.prototype[kind] = function (options) {
+      const pressed = window.event?.type === "click" && window.event.isTrusted;
+      calls.push({ kind, pressed, prf: Boolean(options.publicKey.extensions?.prf), at: document.querySelector("main [data-state]")?.dataset.state });
+      if (strict && !pressed) return Promise.reject(new DOMException("No press", "NotAllowedError"));
+      return window.says === "no" ? new Promise((_, no) => setTimeout(no, 900, new DOMException("Cancelled", "NotAllowedError"))) : real.call(this, options);
+    };
+  }
+  new MutationObserver(() => { if (document.querySelector(".demo-approval")) window.sawStandIn = true; }).observe(document, { childList: true, subtree: true });
+}
+const IPHONE = { viewport: { width: 402, height: 874 }, screen: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, passkey: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" };
+const strictPhone = { ...IPHONE, init: `(${likeAPhone})(true)` }, freePhone = { ...IPHONE, init: `(${likeAPhone})(false)` };
+const sheetOf = (page) => page.evaluate(() => { const n = document.querySelector("dialog.ask"), r = n?.getBoundingClientRect(); return n && { title: n.querySelector("h2").textContent, text: n.querySelector("p").textContent, buttons: [...n.querySelectorAll("button:not(.player *)")].filter((b) => b.checkVisibility()).map((b) => b.textContent), inside: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= document.querySelector(".player-bar").getBoundingClientRect().top }; });
+const FACE = "Face ID", press = (page, name) => page.locator("dialog.ask").getByRole("button", { name, exact: true }).tap();
+/** Presses, and waits until this very sheet is gone. The next one may follow at once. */
+async function answer(page, name) { const sheet = await page.$("dialog.ask"); await press(page, name); await page.waitForFunction((n) => !n.isConnected, sheet); }
+/** Plays on, and presses once each time the play waits for the person. Returns what each sheet said. */
+async function answerAll(page) {
+  const seen = [];
+  for (;;) {
+    const next = await page.waitForFunction(() => (["ended", "failed", "taken"].includes(document.documentElement.dataset.player) ? "over" : document.querySelector("dialog.ask button.primary:not([aria-disabled])") && "sheet"), null, { timeout: 120_000 });
+    if (await next.jsonValue() === "over") return seen;
+    seen.push(await sheetOf(page));
+    await answer(page, `Use ${FACE}`);
+  }
+}
+
+scenes.push(() => scene("home screen, no call without a press", "chromium", async ({ page, state, passkeys, play, says, ends, caption, check, axe, home }) => {
+  await play();
+  await page.waitForSelector("dialog.ask");
+  const first = await sheetOf(page);
+  check("a refused call waits at one button that says Face ID", first.buttons.join() === `Use ${FACE}` && first.title === ASK.title.plain && first.text === "" && first.inside, first);
+  await says(FACE); // the caption says it too
+  await axe("with the sheet");
+  await page.evaluate(() => { window.says = "no"; }); // the person cancels
+  await press(page, `Use ${FACE}`);
+  await page.waitForFunction((t) => document.querySelector("dialog.ask p").textContent === t, ASK.no);
+  const no = await sheetOf(page);
+  check("a no is calm and leads on", no.buttons.join() === `Try Again,Play Without ${FACE}` && no.inside, no);
+  await page.touchscreen.tap(200, 200); // beside the sheet
+  check("a tap beside the button doesn't end the demo", await playing(page) === "playing" && await page.locator("dialog.ask").count() === 1, await playing(page));
+  await page.evaluate(() => { window.says = "yes"; });
+  await answer(page, "Try Again");
+  const rest = await answerAll(page), calls = await page.evaluate(() => window.calls), good = calls.filter((c) => c.pressed);
+  check("it plays to the end", await ends() === "ended" && state.received.length === 1, await caption());
+  check("Unlock and Make Copy ask in the same way", rest.map((s) => s.title).slice(-2).join() === [ASK.title.locked, ASK.title.choose].join() && rest.every((s) => s.inside && s.buttons.join() === `Use ${FACE}`), rest);
+  check("every check that counted was the person's own press, and the lock at the end needs none", good.at(-1).at === "choose" && calls.length === 2 * good.length - 1, calls);
+  check("no stand-in appears", !await page.evaluate(() => window.sawStandIn));
+  const before = await passkeys();
+  check("it made one passkey", before.length === 2, before.length);
+  await page.locator(".player-main").tap();
+  await page.waitForFunction(() => document.documentElement.dataset.player === "playing");
+  const again = await answerAll(page);
+  check("the next run needs three presses and the same passkey", again.length === 3 && await ends() === "ended" && (await passkeys()).length === 2, again.map((s) => s.title));
+  await page.goto(`${home}icon.svg`);
+  await page.evaluate(() => localStorage.removeItem("openhealth-demo-device")); // as if the icon had been deleted and added again
+  await page.goto(`${home}demo/`);
+  await play();
+  await page.waitForSelector("dialog.ask");
+  await answer(page, `Use ${FACE}`);
+  const after = await passkeys(), both = before.filter((b) => after.some((a) => a.credentialId === b.credentialId));
+  check("a new passkey takes the place of the old one, and only of that one", after.length === 2 && both.length === 1 && both[0].credentialId === Buffer.from("real-key").toString("base64"), after.map((c) => c.userHandle));
+}, strictPhone));
+scenes.push(() => scene("home screen, calls go through", "chromium", async ({ page, state, play, ends, caption, check }) => {
+  await play();
+  check("it plays to the end with nothing to press but the system's own question", await ends() === "ended" && state.received.length === 1, await caption());
+  const calls = await page.evaluate(() => window.calls);
+  check("the checks are real, for Lock, Unlock and Make Copy", calls.at(0).kind === "create" && calls.map((c) => c.at).filter((at, i, all) => at !== all[i - 1]).join() === "plain,locked,choose" && !await page.evaluate(() => window.sawStandIn), calls);
+}, freePhone));
+scenes.push(() => scene("home screen, without Face ID after all", "chromium", async ({ page, play, check }) => {
+  await play();
+  await page.waitForSelector("dialog.ask");
+  await page.evaluate(() => { window.says = "no"; }); // the person cancels
+  await press(page, `Use ${FACE}`);
+  await press(page, `Play Without ${FACE}`);
+  await page.waitForSelector(".demo-approval", { timeout: 60_000 });
+  check("the person's own choice starts a run that is marked", await page.locator(".demo-approval").innerText() === "Demo approval" && page.url().includes("?standin") && (await page.evaluate(() => window.calls)).length === 0, page.url());
+}, strictPhone));
+scenes.push(() => scene("home screen, the passkey is gone", "chromium", async ({ page, sensor, passkeys, play, ends, check, caption }) => {
+  await play();
+  await ends();
+  await sensor.forgets();
+  await page.locator(".player-main").tap();
+  await page.waitForFunction(() => document.documentElement.dataset.player === "playing");
+  await page.waitForSelector("dialog.ask", { timeout: 100_000 });
+  const lost = await sheetOf(page);
+  check("the sheet offers a new passkey", lost.buttons.includes(ASK.fresh) || lost.buttons.join() === `Use ${FACE}`, lost);
+  if (!lost.buttons.includes(ASK.fresh)) { await press(page, `Use ${FACE}`); await page.waitForFunction((t) => document.querySelector("dialog.ask p").textContent === t, ASK.no, { timeout: 100_000 }); }
+  await press(page, ASK.fresh);
+  await page.waitForFunction(() => document.documentElement.dataset.player === "playing" && !document.querySelector("dialog.ask"));
+  check("and a new run makes one and plays to the end", await ends() === "ended" && (await passkeys()).length === 2, await caption());
+}, freePhone));
+scenes.push(() => scene("home screen, the sheet is closed by the browser", "chromium", async ({ page, play, check, ends, caption }) => {
+  await play();
+  const sheet = await page.waitForSelector("dialog.ask");
+  for (let i = 0; i < 6 && await sheet.evaluate((n) => n.isConnected); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(100); } // the browser tells the page a moment later; a press after that would be one on the page
+  check("Escape can close it", !await sheet.evaluate((n) => n.isConnected));
+  await page.waitForSelector("dialog.ask", { timeout: 30_000 }); // the app said no, and the play pressed Try Again
+  check("that counts as a no, and the demo asks again", await playing(page) === "playing", await playing(page));
+  await answerAll(page);
+  check("and it plays to the end", await ends() === "ended", await caption());
+}, strictPhone));
+scenes.push(() => scene("home screen, a passkey that can't lock", "chromium", async ({ page, home, passkeys, play, ends, check, caption }) => {
+  await play();
+  await page.waitForSelector(".demo-approval", { timeout: 60_000 });
+  check("the run goes on with the marked stand-in", page.url().includes("?standin") && await ends() === "ended", await caption());
+  const made = (await passkeys()).length;
+  await page.goto(`${home}demo/?id`); // the icon is opened again
+  await page.waitForSelector(".cover .stand-in");
+  await play();
+  check("the next run starts with the stand-in and makes no other passkey", await ends() === "ended" && (await page.evaluate(() => window.calls)).length === 0 && (await passkeys()).length === made, await caption());
+}, { ...freePhone, hasPrf: false }));
+scenes.push(() => scene("home screen, a passkey that promises to lock and doesn't", "chromium", async ({ page, play, ends, check, caption }) => {
+  await play();
+  await page.waitForSelector(".demo-approval", { timeout: 60_000 });
+  check("the run goes on with the marked stand-in", page.url().includes("?standin") && await ends() === "ended", await caption());
+}, { ...freePhone, init: `(${likeAPhone})(false); PublicKeyCredential.prototype.getClientExtensionResults = function () { return this.response.attestationObject ? { prf: { enabled: true } } : {}; };` }));
+for (const engine of ["chromium", "webkit"]) scenes.push(() => scene("home screen, no device check here", engine, async ({ page, play, check }) => {
+  await page.waitForSelector(".cover");
+  check("the cover says that the run uses the stand-in", (await page.locator(".cover").innerText()).replace(/\s+/g, " ").includes(COVER.standIn));
+  await play();
+  await page.waitForSelector(".demo-approval", { timeout: 60_000 });
+  check("and each check is marked", await page.locator(".demo-approval").innerText() === "Demo approval");
+}, { stage: "id", init: () => { Object.defineProperty(navigator, "standalone", { value: true }); PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => false; } }));
+
+// ------------------------------------------------------------------ the same iPhone, but a browser tab: nothing of the above may show there
+
+/** Every caption of a run, in its order. A tab shows these, whatever the device. */
+const TAB_WORDS = ["A lab report, as a PDF", "Your browser reads it", "Your summary has your name", "Your device keeps it locked", "Here your device would check you", "You choose each part", "You leave out your weight", "You leave out the other labs", "Your name is not in the copy", "Nothing is sent yet", "You press Send", "This copy was sent"];
+const likeATab = `(${likeAPhone})(false); Object.defineProperty(navigator, "standalone", { value: false });`.replace('Object.defineProperty(navigator, "standalone", { value: true });', "");
+const asInATab = (page) => page.evaluate(() => { const css = (q, p) => getComputedStyle(document.querySelector(q))[p], bar = document.querySelector(".player-bar").getBoundingClientRect();
+  return { installed: document.documentElement.className.includes("installed"), viewport: document.querySelector("meta[name=viewport]").content, label: Math.round(parseFloat(css(".label", "height"))), wrap: css(".top .wrap", "paddingLeft"), floor: innerHeight - bar.bottom, strip: getComputedStyle(document.body, "::after").content, shield: document.querySelector(".brand svg").getAttribute("viewBox") }; });
+const TAB = { installed: false, viewport: "width=device-width, initial-scale=1", label: 28, wrap: "20px", floor: 10, strip: "none", shield: "0 0 24 24" };
+scenes.push(() => scene("browser tab on an iPhone", "chromium", async ({ page, play, ends, check, untouched }) => {
+  const look = await asInATab(page);
+  check("the page is laid out as ever, without the full screen of the phone", JSON.stringify(look) === JSON.stringify(TAB), look);
+  check("the cover has its three lines and no more", !(await page.locator(".cover").innerText()).includes("not used") && await page.locator(".cover .stand-in").count() === 0);
+  await page.evaluate(() => { window.heard = []; window.sheets = 0; new MutationObserver(() => { const now = document.querySelector(".player-words").textContent; if (now && window.heard.at(-1) !== now) window.heard.push(now); if (document.querySelector("dialog.ask")) window.sheets++; }).observe(document, { childList: true, subtree: true, characterData: true }); });
+  await play();
+  const end = await ends(), { heard, sheets, calls, stood } = await page.evaluate(() => ({ heard: window.heard, sheets: window.sheets, calls: window.calls, stood: Boolean(window.sawStandIn) }));
+  check("it plays to the end with the marked stand-in, and never asks the device", end === "ended" && stood && !calls.length && !sheets, { end, stood, calls, sheets });
+  check("the captions are word for word the ones it always had", JSON.stringify(heard.slice(0, TAB_WORDS.length)) === JSON.stringify(TAB_WORDS) && !heard.some((t) => /Face ID|Touch ID/.test(t)), heard);
+  await untouched();
+}, { ...IPHONE, init: likeATab }));
+scenes.push(() => scene("browser tab on an iPhone, ?id", "chromium", async ({ page, play, ends, check, passkeys }) => {
+  await page.evaluate(() => { window.sheets = 0; window.touch = false; new MutationObserver(() => { if (document.querySelector("dialog.ask")) window.sheets++; if (document.querySelector(".player-words").textContent === "Touch ID") window.touch = true; }).observe(document, { childList: true, subtree: true, characterData: true }); });
+  await play();
+  const end = await ends(), { sheets, touch, calls } = await page.evaluate(() => ({ sheets: window.sheets, touch: window.touch, calls: window.calls })), names = (await passkeys()).map((c) => Buffer.from(c.userHandle ?? "", "base64").toString("latin1"));
+  check("the real check works as ever: its old caption, no extra sheet, and no fixed name for the passkey", end === "ended" && calls.length >= 3 && !sheets && touch && !names.some((n) => n.startsWith("openhealth-demo/")), { end, calls: calls.length, sheets, touch, names });
+}, { ...IPHONE, stage: "id", init: likeATab }));
+
 if (!only) {
   const normal = app.built["app.js"], words = ["Demo approval", "demo-approval", "openhealth-demo-device", "softwareKeys", "player-bar", "placesOf", "card-words", "page 1 of 2"];
   check("the normal bundle contains no stand-in, no player and no search", words.every((w) => app.built["demo/demo.js"].includes(w) && !normal.includes(w)), words.filter((w) => normal.includes(w)).join());
@@ -319,7 +481,7 @@ if (!only) {
   const [plain, demo] = [await page("index.html"), await page("demo/index.html")], csp = (html) => html.match(/Content-Security-Policy" content="([^"]+)/)[1];
   check("the demo page has the app's own frame, head and strict CSP", /id=\\?"session\\?"/.test(app.built["demo/demo.js"]) && !demo.includes("session") && head(plain) === head(demo) && csp(plain) === csp(demo));
   check("captions are short, and the agent is never called an AI", Object.values(SAY).every((t) => t === SAY.taken || t.split(" ").length <= 8) && !/\bAI\b/.test(WORDS.receiver + Object.values(SAY).join(" ")));
-  check("no word of the demo claims too much or uses a long dash", ![...Object.values(SAY), ...Object.values(COVER), ...Object.values(PROOF), JSON.stringify(LAST)].some((t) => /anonym|\bsaved\b|[\u2013\u2014]/i.test(t)));
+  check("no word of the demo claims too much or uses a long dash", ![...Object.values(SAY), ...Object.values(COVER), ...Object.values(PROOF), JSON.stringify(ASK), JSON.stringify(LAST)].some((t) => /anonym|\bsaved\b|[\u2013\u2014]/i.test(t)));
   check("the searched name is the sample's", sample.identity.fullName.endsWith("Fictiva"));
 }
 const LANES = 4; // side by side, but not so many that the pages stutter

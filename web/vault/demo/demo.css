@@ -100,3 +100,16 @@ body:has(.paper) [data-state=empty] .links { visibility: hidden; }
   .card-actions { margin-top: 0.875rem; }
   .last .card-foot { margin-top: 0.75rem; }
 }
+
+/* Opened from a phone's home screen: see the end of style.css */
+.installed { --player-floor: max(0.625 * var(--player-unit), var(--inset-bottom)); --player-space: calc(3.875 * var(--player-unit) + var(--player-floor)); }
+.installed .player-bar { inset: auto max(0.75em, var(--inset-right)) var(--player-floor) max(0.75em, var(--inset-left)); }
+.installed :is(.cover, .last) { bottom: 0; max-height: calc(100dvh - var(--inset-top) - var(--player-space) - 1.75rem); }
+.installed .proof { bottom: 0; margin-top: 2.5rem; max-height: calc(100dvh - var(--inset-top) - var(--player-space) - 3rem); }
+.installed body:has(.paper)::after { z-index: 11; background: var(--surface); } /* the paper slides by above everything else */
+.installed .stand-in { color: var(--ink); font-weight: 600; }
+/* The device check, when the play has to wait for a press */
+.ask { width: min(24rem, 100vw - 2.5rem); text-align: center; }
+.ask .primary { width: 100%; min-height: 3.5rem; font-size: 1.125rem; }
+.ask > p:empty { display: none; }
+.ask-ways { display: grid; justify-items: center; }

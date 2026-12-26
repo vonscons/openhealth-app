@@ -104,7 +104,15 @@ export function confirmDialog({ title, text, safe, action, highlight = safe, ext
   });
 }
 
-export function download(name, parts, type) {
+/** From the home screen of an iPhone a file goes to the share sheet. A plain download could open it over the app, where there is no way back.
+ *  `done` runs once the file is handed over, and never when the person closed the share sheet. A plain download runs it at once. */
+export function download(name, parts, type, done = () => {}) {
+  const plain = () => { save(name, parts, type); done(); };
+  const files = navigator.standalone ? [new File(parts, name, { type })] : null;
+  if (!files || !navigator.canShare?.({ files })) return plain();
+  navigator.share({ files }).then(done, (e) => { if (e.name !== "AbortError") plain(); });
+}
+function save(name, parts, type) {
   const url = URL.createObjectURL(new Blob(parts, { type }));
   el("a", { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
@@ -121,7 +129,7 @@ export async function handOver(name, bytes, type) {
     try { await navigator.share({ files }); return true; }
     catch (e) { if (e.name === "AbortError") return false; }
   }
-  download(name, [bytes], type);
+  save(name, [bytes], type);
   return true;
 }
 

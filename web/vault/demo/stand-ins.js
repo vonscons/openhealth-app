@@ -2,7 +2,10 @@
 //   storage    in memory, so nothing a visitor has stored is read, changed or deleted
 //   passkeys   a software key that answers like a device. The app still checks every answer itself. It shows "Demo approval" each time.
 //   ?id        the real passkey service instead, limited to one demo passkey that is used again at every rehearsal
+import { INSTALLED } from "../config.js";
+import { SENSOR } from "../words.js";
 import { approval } from "./approval.js";
+import { startAgain, withButton } from "./ask.js";
 
 const APP_DEVICE = "openhealth-device"; // where the app keeps its passkey's ID and public key
 const STAGE_DEVICE = "openhealth-demo-device"; // the only thing the demo ever stores, and only in stage mode
@@ -61,19 +64,33 @@ function softwareKeys() {
   });
 }
 
+/** From the home screen, the demo's passkey has one fixed name. A new passkey takes the place of the old one, so rehearsals don't pile up. An iPhone and a Mac may share their passkeys, so each has its own. */
+const holder = () => new TextEncoder().encode(`openhealth-demo/${SENSOR ? "iphone" : "other"}/app`);
+
+/** True once a passkey was made here that can't lock a password. The demo's app would then ask for a password of the person's own, and a script can't answer that. */
+export const cannotLock = () => { try { return JSON.parse(localStorage.getItem(STAGE_DEVICE)).prf === false; } catch { return false; } };
+
 /** The real service, for the demo's own passkey only. It never asks for another one, and nothing here can delete one. */
-function onlyDemoKey(real, known) {
+function onlyDemoKey(real, known, forget, keep) {
+  const create = (options) => real.create(options), get = (options) => real.get(options);
+  const [make, use] = INSTALLED ? [withButton(create), withButton(get, { forget })] : [create, get];
   return Object.freeze({
     async create(options) {
       const { publicKey } = options, name = "OpenHealth demo";
-      const made = await real.create({ ...options, publicKey: { ...publicKey, user: { ...publicKey.user, name, displayName: name } } });
+      const made = await make({ ...options, publicKey: { ...publicKey, user: { ...publicKey.user, ...(INSTALLED && { id: holder() }), name, displayName: name } } });
+      const { prf } = made.getClientExtensionResults();
+      if (INSTALLED && prf?.enabled !== true && !prf?.results?.first) { // found out only now: from here on the marked stand-in plays
+        keep(JSON.stringify({ id: made.id, prf: false }));
+        startAgain("?standin");
+        return new Promise(() => {}); // the page is on its way out
+      }
       known.add(made.id);
       return made;
     },
     async get(options) {
       const asked = options.publicKey?.allowCredentials ?? [];
       if (!asked.length || !asked.every(({ id }) => known.has(toUrl64(id)))) throw new DOMException("Not the demo's passkey", "NotAllowedError");
-      return real.get(options);
+      return use(options);
     },
   });
 }
@@ -84,8 +101,12 @@ export function putStandInsInPlace({ stage }) {
   if (stage) {
     const real = window.localStorage, saved = real.getItem(STAGE_DEVICE), known = new Set();
     if (saved) { first = { [APP_DEVICE]: saved }; known.add(JSON.parse(saved).id); }
-    onSet = (key, value) => { if (key === APP_DEVICE) real.setItem(STAGE_DEVICE, value); }; // ID and public key, nothing secret
-    credentials = onlyDemoKey(navigator.credentials, known);
+    onSet = (key, value) => {
+      if (key !== APP_DEVICE) return;
+      real.setItem(STAGE_DEVICE, value); // ID and public key, nothing secret
+      if (INSTALLED && JSON.parse(value).prf === false) startAgain("?standin"); // the device promised to lock a password, then didn't
+    };
+    credentials = onlyDemoKey(navigator.credentials, known, () => real.removeItem(STAGE_DEVICE), (value) => real.setItem(STAGE_DEVICE, value));
   } else {
     credentials = softwareKeys();
     replace(window, "PublicKeyCredential", Object.freeze({ isUserVerifyingPlatformAuthenticatorAvailable: async () => true, getClientCapabilities: async () => ({ "extension:prf": true }) }));

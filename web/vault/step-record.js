@@ -33,17 +33,19 @@ const FILE_ERRORS = {
 };
 
 export function downloadSealed(app) {
-  app.fileSaved = true;
-  download(`${app.vault.handle}${FILE_EXTENSION}`, [app.sealed], "application/octet-stream");
+  const { sealed } = app;
+  download(`${app.vault.handle}${FILE_EXTENSION}`, [sealed], "application/octet-stream", () => { if (app.sealed === sealed) app.fileSaved = true; });
 }
 
 /** The password as a text file, made only when the patient asks for it. */
 export function downloadRecovery(app, password = app.recovery) {
   const handle = app.vault?.handle ?? app.lockedHandle;
   const text = [NOTICE, "", `Recovery password for the locked record${handle ? ` ${handle}` : ""}:`, "", password, "", "Anyone with this password and the locked file can read the record. Keep them apart.", ""];
-  download(`openhealth-recovery${handle ? `-${handle}` : ""}.txt`, [text.join("\n")], "text/plain");
-  if (password === app.recovery) app.passwordSaved = true;
-  announce("Download started.");
+  download(`openhealth-recovery${handle ? `-${handle}` : ""}.txt`, [text.join("\n")], "text/plain", () => {
+    if (password === app.recovery) app.passwordSaved = true;
+    announce("Download started.");
+    if (document.querySelector("main .recovery")) app.redraw(); // the offer on the later screens is done with
+  });
 }
 
 const howLocked = (app) => [el("p", {}, LOCK_METHOD), app.byDevice && el("p", {}, LOCK_PASSWORD)];
@@ -99,7 +101,7 @@ function saveRecovery(app) {
 /** On the last screen, for a password that was made here and not saved yet. */
 export const recoveryOffer = (app) => app.recovery && !app.passwordSaved && el("div", { className: "recovery" },
   el("p", { className: "hint" }, "If you lose your passkey, only this password helps."),
-  named("save-recovery", button(RECOVERY, () => { downloadRecovery(app); app.redraw(); }, "link")));
+  named("save-recovery", button(RECOVERY, () => downloadRecovery(app), "link")));
 
 /** False when the patient keeps the record this browser already holds. */
 async function mayReplace(choice) {

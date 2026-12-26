@@ -27,6 +27,7 @@
 //   takenWords (what the bar says after Take Over),
 //   joins(event): true for a person's click or key that belongs to the story. It pauses the play instead of ending it, the bar says joinWords,
 //   and Resume goes back to the last step with `again: true`, so give the steps a `when` that looks at what the person chose,
+//   expects(event): true for a person's press that the play itself waits for. The play just goes on,
 //   pace (1; 1.5 makes the pointer and the rests half as slow again), onChange(state).
 // Returns {state, play, pause, takeOver, done}. `done` resolves to "ended", "taken" or "failed".
 // <html data-player> holds the state too: idle, playing, paused, ended, taken or failed.
@@ -97,7 +98,7 @@ const isOn = (node) => node.checked ?? (node.getAttribute("aria-checked") ?? nod
 
 // ------------------------------------------------------------------ the player
 
-export function createPlayer({ steps, restart = () => location.reload(), autoplay = false, rest = REST_MS, pace = 1, takenWords = "It's yours now", joins = () => false, joinWords = "Your choice", onChange = () => {} }) {
+export function createPlayer({ steps, restart = () => location.reload(), autoplay = false, rest = REST_MS, pace = 1, takenWords = "It's yours now", joins = () => false, joinWords = "Your choice", expects = () => false, onChange = () => {} }) {
   let state = "idle", single = false, skip = false, motion = null, at = null, done = 0, touched = false, tabbed = false, acting = false, joined = false, resting = null, finished;
   const over = new Promise((resolve) => { finished = resolve; });
 
@@ -397,13 +398,13 @@ export function createPlayer({ steps, restart = () => location.reload(), autopla
   function person(event) {
     if (!event.isTrusted || acting) return;
     if (ours(event)) { if (event.type !== "click" && event.type !== "input") event.stopImmediatePropagation(); return; } // a press on the controls isn't a press on the page
-    if (event.type === "pointerdown" && event.pointerType === "touch") return; // it may be the start of a scroll
+    if (expects(event) || (event.type === "pointerdown" && event.pointerType === "touch")) return; // it may be the start of a scroll
     if (state === "idle") touched = true;
     if (!join(event)) takeOver();
   }
   let swallowed = null;
   function key(event) {
-    if (!event.isTrusted || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!event.isTrusted || event.ctrlKey || event.metaKey || event.altKey || expects(event)) return;
     const { code } = event, inside = ours(event);
     if (code === "Tab") { tabbed = true; return; }
     if (/^(Shift|Control|Alt|Meta|Page|Home|End|Caps|F\d|Audio|Media)/.test(code)) return;

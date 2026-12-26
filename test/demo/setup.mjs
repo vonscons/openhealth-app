@@ -9,7 +9,7 @@ import { analyze } from "../../agent/analyze.mjs";
 import { canonicalBytes, sha256Hex } from "../../core/index.js";
 
 const VAULT = fileURLToPath(new URL("../../web/vault/", import.meta.url));
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json" };
 const listen = (server) => new Promise((done) => server.listen(0, "127.0.0.1", () => done(server.address().port)));
 
 /** The bundles by their path in dist, made in memory with the settings of "npm run app". */

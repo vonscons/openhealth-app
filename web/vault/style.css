@@ -337,3 +337,27 @@ dialog > * + * { margin-top: 1rem; }
   .finding-text { grid-column: 1 / -1; }
 }
 @media print { .dock { position: static !important; } }
+
+/* Opened from a phone's home screen, and only there (installed.js). The page has the whole screen: its backgrounds go on behind the clock, the camera and the home bar, its words and buttons stay clear of them. */
+.installed {
+  --inset-top: env(safe-area-inset-top, 0px); --inset-right: env(safe-area-inset-right, 0px); --inset-bottom: env(safe-area-inset-bottom, 0px); --inset-left: env(safe-area-inset-left, 0px);
+  --left: max(1.25rem, var(--inset-left)); --right: max(1.25rem, var(--inset-right)); --bar: calc(5rem + var(--inset-top));
+  overscroll-behavior-y: none; scroll-padding-block: calc(1rem + var(--bar)) var(--inset-bottom);
+}
+.installed .wrap { padding-inline: var(--left) var(--right); }
+.installed .skip { left: var(--left); }
+.installed .skip:focus { top: calc(0.5rem + var(--inset-top)); }
+.installed .label { min-height: calc(1.75rem + var(--inset-top)); padding: calc(0.3125rem + var(--inset-top)) var(--right) 0.3125rem var(--left); }
+.installed main { padding-bottom: calc(2rem + var(--inset-bottom)); }
+.installed body::after { content: ""; position: fixed; z-index: 1; inset: auto 0 0; height: var(--inset-bottom); background: var(--canvas); } /* nothing scrolls by under the home bar */
+.installed dialog { inset: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left); max-width: calc(100vw - var(--left) - var(--right)); max-height: calc(100dvh - var(--inset-top) - var(--inset-bottom) - 1.5rem); overflow-y: auto; }
+@media (max-width: 77.49rem) {
+  .installed { scroll-padding-bottom: calc(7rem + var(--inset-bottom)); }
+  .installed .stage { padding-bottom: calc(6.5rem + var(--inset-bottom)); }
+  .installed .stage:has(.two) { padding-bottom: calc(10rem + var(--inset-bottom)); }
+  .installed .dock { padding: 0.625rem var(--right) max(0.625rem, var(--inset-bottom)) var(--left); }
+  .installed .pages .switch, .installed [data-state=choose]:not(:has(.sharing small)) .sharing { top: var(--bar); }
+}
+@media (max-width: 77.49rem) and (orientation: landscape) {
+  .installed main.wrap { width: calc(100% - var(--left) - var(--right)); padding-inline: 0; } /* what glides to the side is cut off before the camera */
+}

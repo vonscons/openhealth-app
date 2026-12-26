@@ -1,4 +1,5 @@
 // The two pictures around the story, in one look: the cover before Play, and the last picture, which stays.
+import { INSTALLED } from "../config.js";
 import { canonicalBytes, scanOutbound } from "../../../core/index.js";
 import { formatDate, partsOf } from "../airlock-view.js";
 import { button, el } from "../ui.js";
@@ -16,12 +17,13 @@ function card(kind, title, ...kids) {
   const node = el("dialog", { className: `card ${kind}`, "aria-labelledby": title, "data-demo": kind }, words);
   document.body.append(node);
   node.showModal();
+  if (INSTALLED) node.scrollTop = 0; // the focus on a button lower down must not hide the first line on a low screen
   return { node, words };
 }
 
-/** Shows the cover. The returned function lets it go, and resolves once the app's empty first screen stands free. */
-export function openCover() {
-  const { node, words } = card("cover", "cover-promise", el("p", { className: "card-small" }, COVER.why), el("h2", { id: "cover-promise" }, COVER.promise), el("p", { className: "card-foot" }, COVER.foot));
+/** Shows the cover. `standIn`: a demo from the home screen that can't use the real device check says so. The returned function lets it go, and resolves once the app's empty first screen stands free. */
+export function openCover({ standIn = false } = {}) {
+  const { node, words } = card("cover", "cover-promise", el("p", { className: "card-small" }, COVER.why), el("h2", { id: "cover-promise" }, COVER.promise), standIn && el("p", { className: "card-foot stand-in" }, COVER.standIn), el("p", { className: "card-foot" }, COVER.foot));
   // Nothing behind the cover can be changed, so a click beside Play must not count as one in the app.
   const kinds = ["pointerdown", "click"], still = (event) => { if (!event.composedPath().some((n) => n.classList?.contains("player"))) event.stopImmediatePropagation(); };
   kinds.forEach((kind) => addEventListener(kind, still, true));

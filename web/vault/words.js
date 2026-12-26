@@ -1,11 +1,14 @@
 // The words a person reads about the summary, the copy and who gets it.
 import { HOSTED, ONLINE_MODEL } from "./agent.js";
-import { SLOW_AFTER_S } from "./config.js";
+import { INSTALLED, SLOW_AFTER_S } from "./config.js";
 
 /** The one place for the name of the agent OpenHealth provides. It never says "AI": without a model, fixed rules write the report. The checks read it from here, and compare the texts in docs/ with it. */
 export const AGENT = "Report Agent";
 /** What it does, in one line, where its name first appears. */
 export const AGENT_DOES = `Our ${AGENT} reads your copy and writes a short report.`;
+
+/** What an iPhone calls its own check, for the app on its home screen. Those with a home button, up to 736 points high, have a fingerprint sensor. Elsewhere this is null. */
+export const SENSOR = !INSTALLED || !/iPhone/.test(navigator.userAgent) ? null : Math.max(screen.width, screen.height) > 736 ? "Face ID" : "Touch ID";
 
 export const WORDS = {
   start: "Your Summary", choose: "Copy for AI", ready: "Copy Ready", waiting: "Waiting for Report", report: "Your Report", stopped: "Stopped",
@@ -29,7 +32,7 @@ export const WORDS = {
   // Errors: what happened, and what to do. At most ten words.
   approval: {
     cancelled: "Not confirmed. Try again.", unverified: "That check failed. Try again.", changed: "The copy changed. Make it again.",
-    unsupported: "Turn on Touch ID, Face ID or a device password.", setup: "Set up Touch ID or Face ID first.",
+    unsupported: SENSOR ? `Turn on ${SENSOR} or set a passcode.` : "Turn on Touch ID, Face ID or a device password.", setup: `Set up ${SENSOR ?? "Touch ID or Face ID"} first.`,
   },
   address: "Confirming needs the address localhost. Open the app there.",
   notBuilt: "The copy couldn't be made. Try again.",

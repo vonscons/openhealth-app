@@ -28,7 +28,7 @@ export function reportPage(run) {
 }
 function metaCharset() { const m = el("meta"); m.setAttribute("charset", "utf-8"); return m; }
 
-export const downloadReport = (run) => download(`openhealth-report-${run.handle}.html`, [reportPage(run)], "text/html");
+export const downloadReport = (run, done) => download(`openhealth-report-${run.handle}.html`, [reportPage(run)], "text/html", done);
 
 export function downloadReceipt({ session, vault }) {
   const content = { notice: NOTICE, record: vault.handle, ...receiptOf(session) };
