@@ -102,7 +102,7 @@ Kleros (the court, and its workshop prompt for a first contract), Gnosis, Vercel
 
 ## Team
 
-A medical doctor who works on behaviour change, and a technology lead who worked on early electronic health record projects for the NHS in the UK.
+A medical doctor who works on behaviour change, and a technology lead who worked on electronic health record projects for the NHS in the UK about ten years ago.
 
 ## Licence
 
