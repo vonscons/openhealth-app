@@ -103,7 +103,7 @@ Kleros (the court, and its workshop prompt for a first contract), Gnosis, Vercel
 ## Team
 
 - **Dr. Dominik Dotzauer:** Medical doctor, focused on behaviour change
-- **Jed Tabaczynski:** Product and tech lead, NHS health records
+- **Jed Tabaczynski:** Technology lead, experienced in NHS systems
 
 ## Licence
 
